@@ -28,7 +28,7 @@ export default function OrderTracker({ order, onCancel }) {
         </div>
       )}
       {onCancel && ['PLACED', 'ACCEPTED'].includes(order.status) && (
-        <button onClick={() => onCancel(order)} className="mt-3 text-xs font-medium text-red-600 hover:underline">Cancel order</button>
+        <button onClick={() => window.confirm(`Cancel your order from ${order.restaurant.name}?`) && onCancel(order)} className="mt-3 text-xs font-medium text-red-600 hover:underline">Cancel order</button>
       )}
     </div>
   );
