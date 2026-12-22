@@ -13,7 +13,15 @@ export const config = {
 
   gemini: {
     apiKey: env.GEMINI_API_KEY || '',
-    model: env.GEMINI_MODEL || 'gemini-2.5-flash',
+    model: env.GEMINI_MODEL || 'gemini-3.5-flash',
+    // Empty = model default. Lower = faster and cheaper.
+    thinkingBudget: env.GEMINI_THINKING_BUDGET ? Number(env.GEMINI_THINKING_BUDGET) : null,
+    // Gemini 3.x: MINIMAL | LOW | MEDIUM | HIGH. Empty = model default.
+    thinkingLevel: env.GEMINI_THINKING_LEVEL || '',
+    // Tried in order when the main model is overloaded (503) or rate-limited (429).
+    // Max time for one model step (including streaming) before retrying on the fallback model.
+    stepTimeoutMs: Number(env.GEMINI_STEP_TIMEOUT_MS || 30000),
+    fallbackModels: (env.GEMINI_FALLBACK_MODELS ?? 'gemini-3.5-flash-lite').split(',').map((s) => s.trim()).filter(Boolean),
     // USD per 1M tokens, used by the eval script to report cost. Update if the model changes.
     pricePerMInput: Number(env.GEMINI_PRICE_IN || 0.3),
     pricePerMOutput: Number(env.GEMINI_PRICE_OUT || 2.5),
@@ -23,7 +31,8 @@ export const config = {
   highValueThreshold: 2000, // ₹ — orders above this need an explicit second confirmation
   confirmationTtlMs: 10 * 60 * 1000, // preview_order confirmation ids expire after 10 minutes
   maxQtyPerItem: 20,
-  deliveryFee: 30, // ₹ flat
+  // ₹ flat. Default 0 so "under ₹300" means the same thing for dish price and order total.
+  deliveryFee: Number(env.DELIVERY_FEE || 0),
   enforceOpenHours: env.ENFORCE_OPEN_HOURS === 'true',
   // When true, users can only order from restaurants in their own city. Off by default: the brief doesn't
   // require it and external tests use fixed ids (R001/D0001) with arbitrary profiles. Search is always city-scoped.

@@ -9,7 +9,15 @@ import { isAcceptingOrders } from './hours.js';
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const STOP_WORDS = new Set(['a', 'an', 'the', 'some', 'something', 'food', 'from', 'me', 'for', 'and', 'with', 'please', 'order', 'get', 'want']);
+const STOP_WORDS = new Set([
+  'a', 'an', 'the', 'some', 'something', 'anything', 'food', 'from', 'me', 'for', 'and', 'with', 'please', 'order',
+  'get', 'want', 'i', 'to', 'of', 'in', 'any', 'dish', 'dishes', 'meal', 'item', 'items',
+  // descriptors that are not part of dish names (spice words are turned into filters below)
+  'spicy', 'hot', 'teekha', 'tikha', 'mild', 'light', 'cheap', 'tasty', 'nice', 'good', 'best', 'quick', 'fast',
+  'veg', 'vegetarian', 'nonveg', 'jain', 'lunch', 'dinner', 'breakfast', 'snack', 'snacks', 'food', 'khana', 'kuch',
+]);
+const SPICY = /\b(spicy|hot|teekha|tikha|extra spicy)\b/i;
+const MILD = /\b(mild|not spicy|less spicy|non[- ]spicy|kam teekha)\b/i;
 
 function queryWords(q) {
   return (q || '')
@@ -66,7 +74,11 @@ export function publicDish(d, user, restaurant, address) {
  * Search restaurants in the user's city (or `city`). A restaurant is returned only if it has at least one
  * dish that matches the filters AND is safe for the user's diet and allergens.
  */
-export async function searchRestaurants(user, f = {}) {
+export async function searchRestaurants(user, filters = {}) {
+  const f = { ...filters };
+  // "spicy paneer" → query "paneer" + min_spice 4; "mild" → max_spice 2 (unless the caller set spice explicitly)
+  if (f.query && SPICY.test(f.query) && !MILD.test(f.query) && !f.min_spice) f.min_spice = 4;
+  if (f.query && MILD.test(f.query) && !f.max_spice) f.max_spice = 2;
   const city = f.city || user.address.city;
   const address = city === user.address.city ? user.address : null;
 
@@ -139,18 +151,26 @@ export async function searchRestaurants(user, f = {}) {
   };
   results.sort(sorters[sort] || sorters.rating);
   const limit = Math.min(f.limit || 10, 30);
-  return { city, count: results.length, restaurants: results.slice(0, limit) };
+  const out = { city, count: results.length, restaurants: results.slice(0, limit) };
+  if (!results.length) {
+    out.hint = words.length
+      ? `No safe dishes matched "${words.join(' ')}" with these filters in ${city}. Try a broader query, a cuisine, or fewer filters.`
+      : `No safe dishes match these filters in ${city}. Try relaxing price, spice or ETA.`;
+  }
+  return out;
 }
 
 /**
- * Name matching for requests like "order from Spice House 7": all words appear in the name, or the request
- * carries the restaurant's number ("7") plus at least one name word. Names in the dataset end with a number.
+ * Name matching for requests like "order from Spice House 7": all words appear in the name, the query is
+ * the restaurant id ("r007"), or the query carries the restaurant's number ("7"). Every name in the dataset
+ * ends with a unique number, and users often get the rest of the name wrong.
  */
 function restaurantNameMatches(r, words) {
   const name = r.name.toLowerCase();
   if (words.every((w) => name.includes(w))) return true;
+  if (words.includes(r._id.toLowerCase())) return true;
   const num = /(\d+)$/.exec(name)?.[1];
-  return !!num && words.includes(num) && words.some((w) => w !== num && name.includes(w));
+  return !!num && words.includes(num);
 }
 
 export async function getMenu(user, restaurantId, f = {}) {

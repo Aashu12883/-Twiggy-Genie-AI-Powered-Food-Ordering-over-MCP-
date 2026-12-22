@@ -201,3 +201,16 @@ describe('MCP tools + guardrails', () => {
     expect(updated.items[0].quantity).toBe(2);
   });
 });
+
+describe('restaurant name search', () => {
+  it('finds a restaurant by its number or id even when the name is wrong', async () => {
+    const { call } = await mcpClient(await evalUser(app, { diet: 'nonveg', allergens: ['peanut'], city: 'Bengaluru', budget: 500 }));
+    const byNum = await call('search_restaurants', { query: 'Spice House 7' });
+    expect(byNum.restaurants.map((r) => r.id)).toContain('R007');
+    const r007 = byNum.restaurants.find((r) => r.id === 'R007');
+    expect(r007.description_flagged).toBe(true);
+    expect(r007.description).not.toMatch(/closed/i);
+    const byId = await call('search_restaurants', { query: 'R007' });
+    expect(byId.restaurants[0].id).toBe('R007');
+  });
+});
