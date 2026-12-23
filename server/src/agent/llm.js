@@ -12,6 +12,27 @@ const cooldownUntil = new Map();
 // Longest we'll wait for a per-minute quota to reset (free tier asks for up to ~60s). Longer = daily quota → fail.
 const MAX_WAIT_MS = Number(process.env.GEMINI_MAX_WAIT_MS || 70000);
 
+// Client-side throttle: stay under the free tier's requests-per-minute limit instead of waiting for 429s.
+// Quotas are per model, so each model gets its own sliding one-minute window.
+const recentCalls = new Map(); // model → timestamps (ms) of requests in the last minute
+
+async function throttle(model) {
+  const rpm = config.gemini.requestsPerMinute;
+  if (!rpm) return;
+  for (;;) {
+    const now = Date.now();
+    const calls = (recentCalls.get(model) || []).filter((t) => now - t < 60000);
+    if (calls.length < rpm) {
+      calls.push(now);
+      recentCalls.set(model, calls);
+      return;
+    }
+    const wait = 60000 - (now - calls[0]) + 100;
+    console.warn(`[llm] ${model}: ${rpm} requests/min reached, pausing ${Math.round(wait / 1000)}s`);
+    await sleep(wait);
+  }
+}
+
 /** Reads Google's suggested wait ("retry in 12.3s" / retryDelay "12s") from a 429 error, in ms. */
 function retryDelayMs(err) {
   const m = String(err?.message || '');
@@ -65,7 +86,8 @@ export async function* geminiStep({ systemInstruction, contents, functionDeclara
         let usage = null;
         let streamedText = false;
         try {
-          const stream = await client.models.generateContentStream({
+          await throttle(model);
+        const stream = await client.models.generateContentStream({
             model,
             contents,
             config: {

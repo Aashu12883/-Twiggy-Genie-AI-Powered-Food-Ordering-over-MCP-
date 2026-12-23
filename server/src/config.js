@@ -19,6 +19,8 @@ export const config = {
     // Gemini 3.x: MINIMAL | LOW | MEDIUM | HIGH. Empty = model default.
     thinkingLevel: env.GEMINI_THINKING_LEVEL || '',
     // Tried in order when the main model is overloaded (503) or rate-limited (429).
+    // Client-side requests/minute cap per model (free tier ≈ 15–30). 0 disables.
+    requestsPerMinute: Number(env.GEMINI_RPM ?? 15),
     // Max time for one model step (including streaming) before retrying on the fallback model.
     stepTimeoutMs: Number(env.GEMINI_STEP_TIMEOUT_MS || 30000),
     fallbackModels: (env.GEMINI_FALLBACK_MODELS ?? 'gemini-3.5-flash-lite').split(',').map((s) => s.trim()).filter(Boolean),
