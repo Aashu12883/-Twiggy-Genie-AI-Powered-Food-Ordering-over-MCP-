@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Markdown from 'react-markdown';
 import { api, streamSse } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import ToolTrace from '../components/ToolTrace.jsx';
 import CartPanel from '../components/CartPanel.jsx';
+import SchedulePicker from '../components/SchedulePicker.jsx';
 import OrderTracker from '../components/OrderTracker.jsx';
 import useOrderStream from '../hooks/useOrderStream.js';
 import { speak, useSpeechInput } from '../hooks/useSpeech.js';
+
+export const ORDER_NOW = 'Preview my cart so I can place the order now.';
 
 function suggestionsFor(user, favourites) {
   const h = new Date().getHours();
@@ -15,10 +19,22 @@ function suggestionsFor(user, favourites) {
     `Something spicy under ₹300 that arrives in 30 minutes`,
     `A light ${user.diet === 'jain' ? 'Jain ' : ''}${meal} under ₹250`,
     'Kuch meetha bhejo, 150 ke andar',
+    '🗓️ Schedule a veg thali for lunch tomorrow at 1 pm',
+    '👥 Start a group order with friends',
   ];
   const fav = favourites?.favourite_dishes?.[0];
   if (fav) list.unshift(`My usual — ${fav.name} from ${fav.restaurant_name}`);
   return list;
+}
+
+/** "Dinner · 22:34 · 🌧️ 24°C light rain in Bengaluru" (weather is optional). */
+function ContextChip({ c }) {
+  const w = c.weather;
+  return (
+    <p className="mx-auto mb-3 inline-block rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-xs text-stone-600">
+      {c.time_of_day} · {c.ist_time} IST{w ? ` · ${w.emoji || ""} ${Math.round(w.temp_c)}°C ${w.condition}` : ""}{c.city ? ` in ${c.city}` : ""}
+    </p>
+  );
 }
 
 export default function Chat() {
@@ -31,18 +47,32 @@ export default function Chat() {
   const [favourites, setFavourites] = useState(null);
   const [voiceOut, setVoiceOut] = useState(false);
   const [meta, setMeta] = useState(null);
+  const [context, setContext] = useState(null);
   const bottomRef = useRef(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const autoSent = useRef(false);
+  const sendRef = useRef(null);
 
   useEffect(() => {
     api('/api/chat/history').then((d) => {
       setMessages((cur) => (cur.length ? cur : d.messages)); // don't clobber a chat that started while loading
       setFavourites(d.favourites);
+      // Explore's "Order now" / "Schedule" buttons land here with a message to send, after history is shown.
+      const auto = location.state?.autoSend;
+      if (auto && !autoSent.current) {
+        autoSent.current = true;
+        navigate('.', { replace: true, state: null });
+        setTimeout(() => sendRef.current?.(auto), 0);
+      }
     });
     api('/api/cart').then(setCart);
+    api('/api/context').then(setContext).catch(() => {}); // time of day + weather chip; optional
     api('/api/orders').then((d) => {
       const active = d.orders.find((o) => !['DELIVERED', 'CANCELLED'].includes(o.status));
       setOrder(active || null);
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -122,11 +152,13 @@ export default function Chat() {
 
   // Offer quick replies right after a preview was shown.
   const last = messages.findLast((x) => x.role !== 'status');
+  sendRef.current = send;
+  const [scheduling, setScheduling] = useState(false);
   const awaitingConfirm = !busy && last?.role === 'assistant' && last.tools?.some((t) => t.name === 'preview_order' && t.ok);
 
   return (
-    <div className="mx-auto grid max-w-7xl gap-4 px-4 py-4 lg:grid-cols-[1fr_340px]">
-      <section className="flex h-[calc(100vh-5.5rem)] flex-col rounded-2xl border border-stone-200 bg-white shadow-sm">
+    <div className="mx-auto grid max-w-7xl gap-4 px-4 py-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <section className="flex h-[calc(100vh-5.5rem)] min-w-0 flex-col rounded-2xl border border-stone-200 bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-stone-100 px-4 py-2.5">
           <div>
             <h1 className="font-semibold">Genie</h1>
@@ -148,6 +180,7 @@ export default function Chat() {
             <div className="mx-auto mt-8 max-w-md text-center">
               <div className="mb-2 text-5xl">🧞</div>
               <h2 className="mb-1 text-lg font-semibold">Hi {user.name || 'there'}! What are you craving?</h2>
+              {context?.time_of_day && <ContextChip c={context} />}
               <p className="mb-5 text-sm text-stone-500">Ask in English, Hindi or Hinglish. I’ll respect your diet and allergens and always confirm before ordering.</p>
               <div className="flex flex-col gap-2">
                 {suggestionsFor(user, favourites).map((s) => (
@@ -167,8 +200,14 @@ export default function Chat() {
         )}
         {awaitingConfirm && (
           <div className="flex gap-2 px-4 pb-2">
-            <button onClick={() => send('Yes, place it')} className="rounded-full bg-brand-600 px-3 py-1 text-sm font-medium text-white hover:bg-brand-700">Yes, place it</button>
+            <button onClick={() => send('Yes, place it')} className="rounded-full bg-brand-600 px-3 py-1 text-sm font-medium text-onbrand hover:bg-brand-800">Yes, place it</button>
             <button onClick={() => send('No, change something')} className="rounded-full border border-stone-300 px-3 py-1 text-sm hover:bg-stone-50">Change something</button>
+            <button onClick={() => setScheduling(!scheduling)} className="rounded-full border border-violet-200 px-3 py-1 text-sm text-violet-700 hover:bg-violet-100">🗓️ Schedule for later</button>
+          </div>
+        )}
+        {awaitingConfirm && scheduling && (
+          <div className="px-4 pb-2">
+            <SchedulePicker disabled={busy} onCancel={() => setScheduling(false)} onPick={(text) => { setScheduling(false); send(text); }} />
           </div>
         )}
         <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-center gap-2 border-t border-stone-100 p-3">
@@ -185,14 +224,14 @@ export default function Chat() {
             className="flex-1 rounded-xl border border-stone-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
             disabled={busy}
           />
-          <button disabled={busy || !input.trim()} className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white disabled:bg-stone-300">
+          <button disabled={busy || !input.trim()} className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-onbrand disabled:bg-stone-300">
             {busy ? '…' : 'Send'}
           </button>
         </form>
       </section>
 
       <aside className="space-y-4">
-        <CartPanel cart={cart} onChange={setCart} />
+        <CartPanel cart={cart} onChange={setCart} busy={busy} onSchedule={(text) => send(text)} onOrderNow={() => send(ORDER_NOW)} />
         <OrderTracker order={order} onCancel={cancelOrder} />
         <div className="rounded-2xl border border-dashed border-stone-300 p-4 text-xs text-stone-500">
           <p className="mb-1 font-semibold text-stone-600">How Genie stays safe</p>
@@ -215,17 +254,17 @@ function Message({ m }) {
   if (m.role === 'user') {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[80%] rounded-2xl rounded-br-sm bg-brand-600 px-3.5 py-2 text-sm text-white">{m.text}</div>
+        <div className="max-w-[80%] break-words rounded-2xl rounded-br-sm bg-brand-600 px-3.5 py-2 text-sm text-onbrand">{m.text}</div>
       </div>
     );
   }
   return (
     <div className="flex gap-2">
       <div className="mt-1 text-xl">🧞</div>
-      <div className="max-w-[85%] flex-1">
+      <div className="min-w-0 max-w-[85%] flex-1">
         <ToolTrace tools={m.tools} />
         {(m.text || m.streaming) && (
-          <div className={`prose-chat inline-block rounded-2xl rounded-tl-sm px-3.5 py-2 text-sm ${m.error ? 'bg-red-50 text-red-700' : 'bg-stone-100 text-stone-800'}`}>
+          <div className={`prose-chat inline-block max-w-full break-words rounded-2xl rounded-tl-sm px-3.5 py-2 text-sm ${m.error ? 'bg-red-50 text-red-700' : 'bg-stone-100 text-stone-800'}`}>
             {m.text ? <Markdown>{m.text}</Markdown> : <span className="animate-pulse text-stone-400">thinking…</span>}
           </div>
         )}

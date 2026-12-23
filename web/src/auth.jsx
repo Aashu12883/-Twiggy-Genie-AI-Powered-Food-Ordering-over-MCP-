@@ -37,6 +37,7 @@ export function AuthProvider({ children }) {
     logout,
     login: (email, password) => authenticate('/api/auth/login', { email, password }),
     signup: (body) => authenticate('/api/auth/signup', body),
+    loginDemo: () => authenticate('/api/auth/demo'),
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

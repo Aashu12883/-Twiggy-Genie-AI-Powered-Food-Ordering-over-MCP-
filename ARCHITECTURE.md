@@ -71,8 +71,9 @@ lazily, so the status stays correct after the free host sleeps. Cancelling is al
 | `restaurants` | `_id` = dataset id (`R001`), name, city, cuisine, description (raw), lat, lng, rating, open_hours, is_open, price_band | Raw description never leaves `catalog.js` unsanitised |
 | `dishes` | `_id` = `D0001`, restaurant_id, name, veg_type, jain_friendly, spice_level, allergens[], price, prep_minutes, rating | Indexed by restaurant_id |
 | `carts` | userId (unique), restaurantId, items[{dishId, qty}] | One cart per user, one restaurant per cart |
-| `confirmations` | `_id` = `cnf_…`, userId, cartHash, total, warnings[], requiresAcknowledgement, expiresAt (TTL index), usedAt | Single-use, user-bound |
-| `orders` | userId, restaurant, item snapshot (name, price, qty), totals, address snapshot, status, history[], schedule[], etaMinutes, confirmationId, source (mcp/genie/web) | Snapshots keep old orders correct if the menu changes |
+| `confirmations` | `_id` = `cnf_…`, userId, cartHash, total, warnings[], requiresAcknowledgement, scheduledFor, groupId, expiresAt (TTL index), usedAt | Single-use, user-bound; the hash covers the delivery time; group ids only work for that group |
+| `orders` | userId, restaurant, item snapshot (name, price, qty), totals, address snapshot, status, history[], schedule[], etaMinutes, confirmationId, scheduledFor, groupId, items[].forName, source (mcp/genie/web/group) | Snapshots keep old orders correct if the menu changes |
+| `grouporders` | `_id` = share code (random), hostId, restaurantId, status (OPEN/LOCKED/ORDERED/CANCELLED), members[{name, diet, allergens, keyHash, isHost}], items[{memberId, dishId, qty}], orderId, expiresAt | Friends hold a random member key; only its SHA-256 is stored |
 | `conversations` | userId, contents (Gemini turns), pendingPreview {confirmationId, total, requiresAcknowledgement, yesCount}, sessionConstraints {allergens, diet} | Agent guard state is persisted, not held in memory |
 
 **Per-user isolation.** Every cart, order and confirmation query filters by the `userId` from the verified
@@ -90,6 +91,8 @@ so ids can't be probed.
 | No order without the user's confirmation | `checkout.js` (confirmation id) **and** `guards.js` (Genie) | Server: a valid id is required. Genie: `place_order` is allowed only if the user's *next* message is an affirmative to the *latest* preview |
 | Ask again above ₹2,000 (or above budget) | `checkout.js` **and** `guards.js` | Server requires `acknowledge_warnings`. Genie needs two separate "yes" turns and sets the flag itself; the model can't |
 | Stated spending limit ("under 300") | `guards.js` | Parsed from the user's messages; a preview over the limit gets a `guard_note` back to the model |
+| Scheduled delivery time | `services/schedule.js` → `preview_order` | Must be ≥ ETA away, ≤ 7 days, inside `open_hours` at kitchen start and delivery. Bound into the confirmation hash, so it can't change between preview and place |
+| Group orders: each friend's food is safe for **that** friend | `services/groups.js` | Item checked against the member's own diet/allergens when added and again at preview/place. Friends can only edit their own lines; only the signed-in host can preview/place; any edit after the preview → `CART_CHANGED` |
 | Ignore instructions in restaurant data | `services/sanitize.js` + tool design | Instruction-like sentences are stripped and flagged. Tools take no address input, and confirmation is code-enforced, so injected "pre-approved" or "Baker Street" text has nothing to act on |
 
 ## Why the confirmation id lives in code

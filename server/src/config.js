@@ -13,7 +13,7 @@ export const config = {
 
   gemini: {
     apiKey: env.GEMINI_API_KEY || '',
-    model: env.GEMINI_MODEL || 'gemini-3.5-flash',
+    model: env.GEMINI_MODEL || 'gemini-3.1-flash-lite',
     // Empty = model default. Lower = faster and cheaper.
     thinkingBudget: env.GEMINI_THINKING_BUDGET ? Number(env.GEMINI_THINKING_BUDGET) : null,
     // Gemini 3.x: MINIMAL | LOW | MEDIUM | HIGH. Empty = model default.
@@ -33,6 +33,12 @@ export const config = {
   highValueThreshold: 2000, // ₹ — orders above this need an explicit second confirmation
   confirmationTtlMs: 10 * 60 * 1000, // preview_order confirmation ids expire after 10 minutes
   maxQtyPerItem: 20,
+  // Scheduled orders: delivery time must be at least the ETA away and at most this many days ahead.
+  maxScheduleDays: 7,
+  // Group orders: shared-link carts that friends fill without an account.
+  groupTtlHours: 24,
+  groupMaxMembers: 12,
+  groupMaxItems: 60,
   // ₹ flat. Default 0 so "under ₹300" means the same thing for dish price and order total.
   deliveryFee: Number(env.DELIVERY_FEE || 0),
   enforceOpenHours: env.ENFORCE_OPEN_HOURS === 'true',
@@ -65,4 +71,4 @@ export const CITY_CENTRES = {
 export const CITIES = Object.keys(CITY_CENTRES);
 export const DIETS = ['veg', 'eggetarian', 'jain', 'nonveg'];
 export const ALLERGENS = ['gluten', 'tree_nut', 'peanut', 'soy', 'dairy', 'egg', 'shellfish'];
-export const ORDER_STATUSES = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'];
+export const ORDER_STATUSES = ['SCHEDULED', 'PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'];

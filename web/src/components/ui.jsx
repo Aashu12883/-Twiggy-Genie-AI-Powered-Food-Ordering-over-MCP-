@@ -16,7 +16,7 @@ export function Field({ label, children, hint, group = false }) {
 
 export function Button({ children, variant = 'primary', className = '', ...props }) {
   const styles = {
-    primary: 'bg-brand-600 text-white hover:bg-brand-700 disabled:bg-stone-300',
+    primary: 'bg-brand-600 text-onbrand hover:bg-brand-800 disabled:bg-stone-300',
     ghost: 'bg-white text-stone-700 border border-stone-300 hover:bg-stone-50 disabled:text-stone-400',
     danger: 'bg-white text-red-600 border border-red-200 hover:bg-red-50 disabled:text-stone-400',
   };
@@ -33,6 +33,7 @@ export function ErrorNote({ error }) {
 }
 
 const STATUS_STYLES = {
+  SCHEDULED: 'bg-violet-100 text-violet-700',
   PLACED: 'bg-sky-100 text-sky-700',
   ACCEPTED: 'bg-indigo-100 text-indigo-700',
   PREPARING: 'bg-amber-100 text-amber-800',

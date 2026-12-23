@@ -89,6 +89,8 @@ const confirmationSchema = new Schema({
   total: Number,
   warnings: [String],
   requiresAcknowledgement: Boolean,
+  scheduledFor: { type: Date, default: null }, // set when the preview was for a later delivery time
+  groupId: { type: String, default: null }, // set when the preview was for a group order
   createdAt: { type: Date, default: Date.now },
   // Mongo deletes the document some time after expiry; code also checks expiresAt explicitly.
   expiresAt: { type: Date, required: true, index: { expires: 3600 } },
@@ -108,6 +110,7 @@ const orderSchema = new Schema(
         name: String,
         price: Number,
         qty: Number,
+        forName: String, // group orders: which friend added it
       },
     ],
     itemsTotal: Number,
@@ -120,6 +123,8 @@ const orderSchema = new Schema(
     schedule: [{ _id: false, status: String, at: Date }],
     etaMinutes: Number,
     confirmationId: String,
+    scheduledFor: { type: Date, default: null }, // requested delivery time for scheduled orders
+    groupId: { type: String, default: null },
     source: { type: String, default: 'mcp' }, // 'mcp' | 'genie' | 'web'
   },
   { timestamps: true },
@@ -148,6 +153,31 @@ const conversationSchema = new Schema(
   { timestamps: true },
 );
 
+// ---------- Group orders: a shared link where friends add their own items ----------
+const groupOrderSchema = new Schema(
+  {
+    _id: String, // share code, e.g. "g7Kp2mQx9a" (random, unguessable)
+    hostId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    restaurantId: { type: String, required: true },
+    status: { type: String, enum: ['OPEN', 'LOCKED', 'ORDERED', 'CANCELLED'], default: 'OPEN' },
+    members: [
+      {
+        _id: String, // member id
+        name: String,
+        diet: { type: String, enum: DIETS },
+        allergens: [{ type: String, enum: ALLERGENS }],
+        keyHash: String, // sha256 of the member key kept in the friend's browser; null for the host
+        isHost: { type: Boolean, default: false },
+      },
+    ],
+    items: [{ _id: false, memberId: String, dishId: String, qty: Number }],
+    orderId: { type: Schema.Types.ObjectId, default: null },
+    expiresAt: { type: Date, required: true, index: { expires: 7 * 24 * 3600 } },
+  },
+  { timestamps: true },
+);
+
+export const GroupOrder = model('GroupOrder', groupOrderSchema);
 export const User = model('User', userSchema);
 export const Restaurant = model('Restaurant', restaurantSchema);
 export const Dish = model('Dish', dishSchema);

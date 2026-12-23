@@ -5,7 +5,7 @@ import { AppError } from './errors.js';
 import { advanceOrder, orderEvents } from './simulator.js';
 import { publicOrder } from './checkout.js';
 
-const CANCELLABLE = new Set(['PLACED', 'ACCEPTED']);
+const CANCELLABLE = new Set(['SCHEDULED', 'PLACED', 'ACCEPTED']);
 
 async function findUserOrder(user, orderId) {
   if (!orderId) {
@@ -34,7 +34,7 @@ export async function cancelOrder(user, { order_id }) {
   if (!CANCELLABLE.has(order.status)) {
     throw new AppError(
       'CANNOT_CANCEL',
-      `Order is ${order.status}; it can only be cancelled before the restaurant starts preparing it.`,
+      `Order is ${order.status}; it can only be cancelled while scheduled or before the restaurant starts preparing it.`,
       409,
     );
   }
@@ -50,8 +50,12 @@ export async function listOrders(user, { limit = 10 } = {}) {
   return orders.map(publicOrder);
 }
 
-/** Preference memory (G2): the user's most frequently ordered dishes and restaurants. */
+/**
+ * Preference memory (G2): the user's most frequently ordered dishes and restaurants (cancelled orders don't count
+ * as favourites), plus the last few orders of ANY status so "the one I cancelled" can be found again.
+ */
 export async function pastOrderSummary(user) {
+  const recent = await Order.find({ userId: user._id }).sort({ createdAt: -1 }).limit(8).lean();
   const orders = await Order.find({ userId: user._id, status: { $ne: 'CANCELLED' } })
     .sort({ createdAt: -1 })
     .limit(50)
@@ -72,6 +76,15 @@ export async function pastOrderSummary(user) {
     total_orders: orders.length,
     favourite_restaurants: [...restaurants.values()].sort((a, b) => b.orders - a.orders).slice(0, 3),
     favourite_dishes: [...dishes.values()].sort((a, b) => b.times_ordered - a.times_ordered).slice(0, 5),
+    recent_orders: recent.map((o) => ({
+      order_id: o._id.toString(),
+      status: o.status,
+      restaurant_id: o.restaurantId,
+      restaurant: o.restaurantName,
+      items: o.items.map((i) => ({ dish_id: i.dishId, name: i.name, quantity: i.qty })),
+      total: o.total,
+      at: o.createdAt.toISOString(),
+    })),
     last_order: orders[0]
       ? { restaurant: orders[0].restaurantName, items: orders[0].items.map((i) => `${i.qty} x ${i.name}`), at: orders[0].createdAt.toISOString() }
       : null,

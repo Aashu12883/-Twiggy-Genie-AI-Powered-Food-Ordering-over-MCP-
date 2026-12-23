@@ -4,9 +4,18 @@
     <meta charset="UTF-8" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧞</text></svg>" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Twiggy Genie: order food by chatting, from the web or any MCP-capable AI assistant." />
     <title>Twiggy Genie — order food by chatting</title>
+    <script>
+      // Apply the saved theme before first paint so dark mode doesn't flash white.
+      try {
+        var t = localStorage.getItem('twiggy_theme') || 'system';
+        if (t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
   </head>
-  <body class="bg-stone-50">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

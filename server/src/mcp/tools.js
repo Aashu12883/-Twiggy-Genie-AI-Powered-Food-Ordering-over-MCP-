@@ -6,7 +6,9 @@ import { searchRestaurants, getMenu } from '../services/catalog.js';
 import { addToCart, updateCartItem, viewCart, clearCart } from '../services/cart.js';
 import { previewOrder, placeOrder } from '../services/checkout.js';
 import { trackOrder, cancelOrder, pastOrderSummary } from '../services/orders.js';
-import { searchInput, menuInput, addToCartInput, updateCartInput, placeOrderInput, orderIdInput } from '../schemas.js';
+import { searchInput, menuInput, addToCartInput, updateCartInput, previewInput, placeOrderInput, orderIdInput } from '../schemas.js';
+import { getContext } from '../services/context.js';
+import { createGroup } from '../services/groups.js';
 
 // Output schemas are "loose" (extra keys allowed) so adding a field never breaks strict clients.
 const obj = (shape) => z.looseObject(shape);
@@ -71,6 +73,7 @@ const orderOut = obj({
   eta_minutes: num,
   placed_at: z.string().nullable(),
   history: z.array(obj({ status: z.string(), at: z.string() })),
+  scheduled_for: z.string().nullable().optional(),
   next_status: z.string().nullable().optional(),
   next_status_at: z.string().nullable().optional(),
 });
@@ -158,20 +161,22 @@ export const TOOLS = [
     name: 'preview_order',
     title: 'Preview order',
     description:
-      'Prices the current cart and returns a confirmation_id (valid 10 minutes, single use, tied to this exact cart). Show the preview to the user and get an explicit yes before place_order. If requires_acknowledgement is true (total above ₹2,000 or above budget), ask the user to confirm again.',
-    input: {},
+      'Prices the current cart and returns a confirmation_id (valid 10 minutes, single use, tied to this exact cart and delivery time). Show the preview to the user and get an explicit yes before place_order. If requires_acknowledgement is true (total above ₹2,000 or above budget), ask the user to confirm again. Pass scheduled_for to deliver later ("lunch tomorrow at 1"); the time must be after the ETA, within 7 days and inside the restaurant\'s opening hours.',
+    input: previewInput,
     output: {
       confirmation_id: z.string(),
       expires_at: z.string(),
       cart: cartOut,
       deliver_to: addressOut,
+      scheduled_for: z.string().nullable(),
+      scheduled_for_ist: z.string().nullable(),
       warnings: z.array(z.string()),
       notices: z.array(z.string()),
       requires_acknowledgement: z.boolean(),
       next_step: z.string(),
     },
     readOnly: false,
-    handler: (user) => previewOrder(user),
+    handler: (user, args) => previewOrder(user, args),
   },
   {
     name: 'place_order',
@@ -185,7 +190,7 @@ export const TOOLS = [
   {
     name: 'track_order',
     title: 'Track order',
-    description: 'Status of an order (PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED, or CANCELLED). Defaults to the latest order.',
+    description: 'Status of an order (SCHEDULED → PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED, or CANCELLED). Defaults to the latest order.',
     input: orderIdInput,
     output: orderOut.shape,
     readOnly: true,
@@ -194,7 +199,7 @@ export const TOOLS = [
   {
     name: 'cancel_order',
     title: 'Cancel order',
-    description: 'Cancels an order. Only possible while it is PLACED or ACCEPTED (before the restaurant starts preparing).',
+    description: 'Cancels an order. Only possible while it is SCHEDULED, PLACED or ACCEPTED (before the restaurant starts preparing).',
     input: { order_id: z.string().describe('Order id to cancel.') },
     output: orderOut.shape,
     handler: (user, args) => cancelOrder(user, args),
@@ -202,17 +207,50 @@ export const TOOLS = [
   {
     name: 'get_past_orders',
     title: 'Past orders and favourites',
-    description: 'The user\'s order history summary: favourite restaurants and dishes and the last order. Use for "my usual" or personalised suggestions.',
+    description: 'The user\'s order history: favourite restaurants and dishes, the last order, and recent_orders (last 8 of any status, including CANCELLED). Use for "my usual", "same as last time", "the order I cancelled" or personalised suggestions.',
     input: {},
     output: {
       total_orders: num,
       favourite_restaurants: z.array(obj({ id: z.string(), name: z.string(), orders: num })),
       favourite_dishes: z.array(obj({ dish_id: z.string(), name: z.string(), restaurant_id: z.string(), restaurant_name: z.string(), times_ordered: num })),
+      recent_orders: z.array(obj({ order_id: z.string(), status: z.string(), restaurant_id: z.string(), restaurant: z.string(), items: z.array(obj({ dish_id: z.string(), name: z.string(), quantity: num })), total: num, at: z.string() })),
       last_order: obj({ restaurant: z.string(), items: z.array(z.string()) }).nullable(),
     },
     readOnly: true,
     handler: (user) => pastOrderSummary(user),
   },
 ];
+
+TOOLS.splice(1, 0, {
+  name: 'get_context',
+  title: 'Time, date and weather',
+  description:
+    "Current date and time in India (IST), meal slot (breakfast, lunch, evening snack, dinner, late night) and the weather in the user's city. Use it for 'what should I eat?' suggestions and to work out scheduled_for for 'tomorrow at 1 pm'.",
+  input: {},
+  output: {
+    city: z.string(),
+    ist_date: z.string(),
+    ist_time: z.string(),
+    weekday: z.string(),
+    time_of_day: z.string(),
+    weather: obj({ temp_c: num, condition: z.string(), emoji: z.string() }).nullable(),
+    weather_hint: z.string().nullable(),
+  },
+  readOnly: true,
+  handler: (user) => getContext(user),
+});
+
+TOOLS.push({
+  name: 'start_group_order',
+  title: 'Start a group order',
+  description:
+    'Creates a shared group-order link for one restaurant. Friends open the link, enter their own diet and allergens, and add their items (each checked against their own profile). Only the user can check out, from the link page. Use when the user wants to order together with friends or colleagues.',
+  input: { restaurant_id: z.string().describe('Restaurant id, e.g. "R001".') },
+  output: { code: z.string(), share_url: z.string(), status: z.string(), restaurant: obj({ id: z.string(), name: z.string() }).nullable(), expires_at: z.string() },
+  handler: async (user, args) => {
+    const g = await createGroup(user, args);
+    return { code: g.code, share_url: g.share_url, status: g.status, restaurant: g.restaurant, expires_at: g.expires_at };
+  },
+});
 
 export const TOOL_NAMES = TOOLS.map((t) => t.name);

@@ -56,7 +56,7 @@ Logged-in web users can also generate a token on the **Profile & MCP** page, whi
 | `demo@twiggy.app` | `twiggy-demo-1` | Veg, peanut allergy, Bengaluru, budget ₹500 |
 | `demo2@twiggy.app` | `twiggy-demo-2` | Non-veg, shellfish allergy, Chennai, budget ₹800 |
 
-You can also sign up with any email.
+You can also sign up with any email, or press **Try the demo, no signup** on the home page to get a fresh guest account (veg, peanut allergy, Bengaluru, ₹500).
 
 > The free host sleeps when idle. The first request may take up to a minute; after that it's fast.
 
@@ -70,11 +70,13 @@ You can also sign up with any email.
 | `get_menu` | Full menu. Each dish has `safe_for_you`, plus `blocked_reason` when it isn't safe |
 | `add_to_cart` | Rejects allergen and diet conflicts, closed restaurants, and a mixed-restaurant cart (unless `replace_cart`) |
 | `view_cart` | Items, total, ETA, and `issues` |
-| `preview_order` | Returns a **`confirmation_id`** (single-use, 10-minute expiry, bound to this exact cart), plus warnings |
+| `preview_order` | Returns a **`confirmation_id`** (single-use, 10-minute expiry, bound to this exact cart and delivery time), plus warnings. Optional `scheduled_for` books a later delivery |
 | `place_order` | **Requires** a valid, unexpired confirmation id for the current cart. Needs `acknowledge_warnings` above ₹2,000 or above budget |
-| `track_order` | PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED |
-| `cancel_order` | Only while PLACED or ACCEPTED |
+| `track_order` | (SCHEDULED →) PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED |
+| `cancel_order` | Only while SCHEDULED, PLACED or ACCEPTED |
 | *extra:* `get_profile`, `update_cart_item`, `clear_cart`, `get_past_orders` | Profile, edits ("make it two"), history ("your usual") |
+| *extra:* `get_context` | IST date/time, meal slot and live weather in the user's city (for suggestions and "tomorrow at 1") |
+| *extra:* `start_group_order` | Creates a shared group-order link for a restaurant |
 
 Every tool has typed zod **input and output schemas** and returns `structuredContent`. Errors come back as
 `isError` with a machine-readable `code`, for example `ALLERGEN_CONFLICT`, `CONFIRMATION_EXPIRED` or `CART_CHANGED`.
@@ -87,7 +89,7 @@ Every tool has typed zod **input and output schemas** and returns `structuredCon
 |---|---|---|---|
 | M1 | Auth and profile | ✅ | Signup/login (bcrypt, JWT), profile with address, diet, allergens, budget. Per-user isolation on every query |
 | M2 | Commerce API | ✅ | Filters, ETA = prep + haversine travel, menus, carts, simulated lifecycle, closed restaurants rejected |
-| M3 | MCP server | ✅ | 12 tools, input and output schemas, per-user bearer auth. Tested with MCP Inspector (CLI) and an in-process MCP client |
+| M3 | MCP server | ✅ | 14 tools, input and output schemas, per-user bearer auth. Tested with MCP Inspector (CLI) and an in-process MCP client |
 | M4 | Genie agent | ✅ | Multi-turn edits, one clarifying question when the request is vague, preview then "yes" before ordering |
 | M5 | Guardrails in code | ✅ | Allergens (tags + name inference), diet, allergies stated in chat, second confirmation above ₹2,000, stated spending limits, prompt-injection sanitising. See the table in ARCHITECTURE.md |
 | M6 | Evals | ✅ | `npm run eval` runs all 40 intents end to end. Results [below](#evals-m6) |
@@ -96,8 +98,10 @@ Every tool has typed zod **input and output schemas** and returns `structuredCon
 | G3 | Live order tracking | ✅ | Status pushed over SSE into the chat and the tracker card |
 | Bonus | Voice in and out | ✅ | 🎤 Web Speech API (en-IN), 🔊 reads replies aloud (Chrome/Edge) |
 | Bonus | Hinglish | ✅ | "kuch meetha bhejo 150 ke andar", "haan kar do" are understood, and "haan" counts as a yes |
-| Bonus | Time-of-day suggestions | ✅ | Prompt knows the IST time; the empty-chat suggestions change by meal time |
-| Bonus | Group orders | ❌ | Not built |
+| Bonus | Time-of-day and weather suggestions | ✅ | Prompt knows the IST date/time and the live weather in the user's city (Open-Meteo, no key, cached, fails safe); rain → hot comfort food, heat → lighter food. Shown as a chip in the chat |
+| Bonus | Group orders | ✅ | Host starts a group from the cart ("Make it a group order"), from Explore, or by asking Genie, then shares the link (or WhatsApp) or a short **invite code** like `G7KP2MQX9` that friends type on the **Join group** page (case, dashes and pasted links all work). Friends join **without an account**, giving their own diet and allergens; every item they add is checked against **their** profile. The basket shows who pays what. Only the host can lock, preview and place, using the same confirmation-id flow; a friend's edit after the preview invalidates it (`CART_CHANGED`) |
+| Extra | Scheduled orders | ✅ | "Kal 1 baje lunch bhej dena", or the **🗓️ Schedule for later** button (in the cart and next to "Yes, place it") → `preview_order(scheduled_for)`. The time is bound into the confirmation id and must be after the ETA, within 7 days and inside the restaurant's opening hours. The order waits as SCHEDULED and the kitchen starts so it arrives on time |
+| Extra | Explore, landing page, light/dark theme | ✅ | Browse restaurants and menus (already filtered to your diet and allergens) and add to cart without chatting; one-click demo; theme follows the system or your choice |
 
 ---
 
@@ -215,14 +219,15 @@ graders don't hit a cold start. CI runs the tests and the web build on every pus
 
 ```
 server/
-  src/services/     business rules: catalog, cart, checkout (confirmation ids), orders, simulator, diet, sanitize, eta
+  src/services/     business rules: catalog, cart, checkout (confirmation ids), orders, simulator, diet, sanitize, eta,
+                    schedule (scheduled orders), groups (group orders), context (time + weather)
   src/mcp/          MCP server + tool definitions (zod schemas)
   src/agent/        Genie: llm.js (Gemini), genie.js (tool loop), guards.js (code guards), prompt.js
   src/routes/       REST + SSE endpoints
   evals/            run.js (runner), grade.js (grader), results.md
   test/             vitest suites
   data/             the provided dataset (JSON)
-web/                React app (chat, cart, orders, profile & MCP connect)
+web/                React app (landing, chat, explore, group orders, orders, profile & MCP connect)
 ```
 
 ---

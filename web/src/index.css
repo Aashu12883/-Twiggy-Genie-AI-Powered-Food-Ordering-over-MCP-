@@ -1,13 +1,68 @@
 @import 'tailwindcss';
 
+/* Dark mode follows a .dark class on <html> (set by theme.js / the inline script in index.html). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-brand-50: #ecfdf3;
   --color-brand-100: #d1fadf;
   --color-brand-500: #12b76a;
   --color-brand-600: #039855;
   --color-brand-700: #027a48;
+  --color-brand-800: #05603a;
+  --color-onbrand: #ffffff; /* text on brand-coloured buttons; stays white in both themes */
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
+
+:root { color-scheme: light; }
+
+/*
+ * Dark theme by remapping the palette instead of adding dark: classes everywhere. Tailwind v4 reads
+ * every colour from a CSS variable, so components keep their classes (bg-white, text-stone-600 ...)
+ * and simply get the dark values here. "white" becomes the card surface, the stone scale is inverted.
+ */
+.dark {
+  color-scheme: dark;
+  --color-white: #1d1916;
+  --color-stone-50: #141110;
+  --color-stone-100: #27221f;
+  --color-stone-200: #332d29;
+  --color-stone-300: #463f3a;
+  --color-stone-400: #7a716a;
+  --color-stone-500: #a1978f;
+  --color-stone-600: #c2b8b0;
+  --color-stone-700: #d8d0c9;
+  --color-stone-800: #ebe5df;
+  --color-stone-900: #f4efea;
+  --color-stone-950: #faf7f4;
+
+  --color-brand-50: #0f2a1d;
+  --color-brand-100: #134a30;
+  --color-brand-500: #22c77a;
+  --color-brand-600: #0f9d5a;
+  --color-brand-700: #5ee3a1;
+  --color-brand-800: #0b7a45;
+
+  --color-sky-100: #10324a;
+  --color-sky-700: #8fd0f5;
+  --color-indigo-100: #232a55;
+  --color-indigo-700: #b4bcff;
+  --color-violet-100: #2e2152;
+  --color-violet-700: #cdb8ff;
+  --color-amber-100: #3b2c0c;
+  --color-amber-700: #f3c768;
+  --color-amber-800: #f7d488;
+  --color-orange-100: #3d2210;
+  --color-orange-700: #fdb27a;
+  --color-red-50: #2e1414;
+  --color-red-100: #3d1818;
+  --color-red-200: #5c2424;
+  --color-red-400: #e07070;
+  --color-red-600: #f08a8a;
+  --color-red-700: #f6a3a3;
+}
+
+body { background: var(--color-stone-50); color: var(--color-stone-900); }
 
 .prose-chat p { margin: 0.25rem 0; }
 .prose-chat ul { list-style: disc; padding-left: 1.25rem; margin: 0.25rem 0; }

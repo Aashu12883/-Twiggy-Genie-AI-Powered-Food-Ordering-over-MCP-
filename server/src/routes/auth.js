@@ -49,6 +49,17 @@ router.post('/eval/token', evalLimiter, wrap(async (req, res) => {
   res.status(201).json({ token: signToken(user, 'mcp'), user: user.toProfile(), mcp_url: `${config.publicUrl}/mcp` });
 }));
 
+/**
+ * "Try the demo" on the landing page: a fresh guest account per click, so visitors never share a cart,
+ * chat or order history. Same profile shape as the eval users; returns a web token like /auth/login.
+ */
+router.post('/auth/demo', evalLimiter, wrap(async (req, res) => {
+  const user = await createEvalUser({ diet: 'veg', allergens: ['peanut'], city: 'Bengaluru', budget: 500 });
+  user.name = 'Guest';
+  await user.save();
+  res.status(201).json({ token: signToken(user, 'web'), user: user.toProfile() });
+}));
+
 router.get('/me', requireAuth, (req, res) => res.json({ user: req.user.toProfile() }));
 
 router.patch('/me', requireAuth, wrap(async (req, res) => {

@@ -12,6 +12,7 @@ import { buildSystemPrompt } from './prompt.js';
 import { geminiStep } from './llm.js';
 import { startTurn, checkToolCall, afterToolCall, statedMaxTotal, effectiveConstraints, CART_MUTATIONS } from './guards.js';
 import { config } from '../config.js';
+import { getContext } from '../services/context.js';
 
 /**
  * The user as the tools should see them for this conversation: profile + constraints stated in chat.
@@ -99,7 +100,8 @@ export async function runGenieTurn({ user, message, conversation, onEvent = () =
   const constraints = effectiveConstraints(user.toProfile(), texts, conversation.sessionConstraints || {});
   const effectiveUser = withSessionConstraints(user, constraints);
   const tools = await connectTools(effectiveUser);
-  const systemInstruction = buildSystemPrompt(effectiveUser.toProfile(), constraints.added);
+  const context = await getContext(user).catch(() => null);
+  const systemInstruction = buildSystemPrompt(effectiveUser.toProfile(), constraints.added, context);
   if (constraints.added.allergens.length || constraints.added.diet) onEvent({ type: 'constraints', ...constraints.added });
 
   const trace = [];

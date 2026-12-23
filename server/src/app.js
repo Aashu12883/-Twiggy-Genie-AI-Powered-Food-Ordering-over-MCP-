@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import authRoutes from './routes/auth.js';
 import commerceRoutes from './routes/commerce.js';
 import chatRoutes from './routes/chat.js';
+import groupRoutes from './routes/groups.js';
 import { errorHandler } from './routes/util.js';
 import { mcpHandler, mcpMethodNotAllowed } from './mcp/server.js';
 
@@ -25,6 +26,8 @@ export function createApp() {
   app.delete('/mcp', mcpMethodNotAllowed);
 
   app.use('/api', authRoutes);
+  // Before the routers that require auth for every path: friends open group links without an account.
+  app.use('/api', groupRoutes);
   app.use('/api', chatRoutes);
   app.use('/api', commerceRoutes);
   app.use('/api', (req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'No such endpoint.' } }));

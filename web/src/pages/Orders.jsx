@@ -51,7 +51,7 @@ export default function Orders() {
                 <div className="flex-1">
                   <div className="font-medium">{o.restaurant.name}</div>
                   <div className="text-xs text-stone-500">
-                    {o.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')} · {new Date(o.placed_at).toLocaleString('en-IN')}
+                    {o.items.map((i) => `${i.quantity}× ${i.name}${i.for ? ` (${i.for})` : ''}`).join(', ')} · {new Date(o.scheduled_for || o.placed_at).toLocaleString('en-IN')}
                   </div>
                 </div>
                 <span className="tabular-nums">{rupees(o.total)}</span>

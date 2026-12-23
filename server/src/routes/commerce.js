@@ -6,7 +6,8 @@ import { addToCart, updateCartItem, viewCart, clearCart } from '../services/cart
 import { previewOrder, placeOrder, publicOrder } from '../services/checkout.js';
 import { trackOrder, cancelOrder, listOrders } from '../services/orders.js';
 import { orderEvents } from '../services/simulator.js';
-import { searchInput, menuInput, addToCartInput, updateCartInput, placeOrderInput } from '../schemas.js';
+import { searchInput, menuInput, addToCartInput, updateCartInput, previewInput, placeOrderInput } from '../schemas.js';
+import { getContext } from '../services/context.js';
 import { z } from 'zod';
 import { wrap, parse } from './util.js';
 
@@ -41,7 +42,10 @@ router.patch('/cart/items/:dishId', wrap(async (req, res) => {
 }));
 router.delete('/cart', wrap(async (req, res) => res.json(await clearCart(req.user))));
 
-router.post('/checkout/preview', wrap(async (req, res) => res.json(await previewOrder(req.user))));
+router.post('/checkout/preview', wrap(async (req, res) => res.json(await previewOrder(req.user, parse(previewInput, req.body || {})))));
+
+// Time-of-day + weather for suggestions (web chip; same data as the get_context MCP tool).
+router.get('/context', wrap(async (req, res) => res.json(await getContext(req.user))));
 router.post('/checkout/place', wrap(async (req, res) => {
   res.status(201).json(await placeOrder(req.user, parse(placeOrderInput, req.body), { source: 'web' }));
 }));

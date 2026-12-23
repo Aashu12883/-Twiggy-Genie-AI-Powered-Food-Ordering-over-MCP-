@@ -90,6 +90,14 @@ export const updateCartInput = {
   quantity: z.number().int().min(0).max(20).describe('New quantity; 0 removes the item.'),
 };
 
+export const previewInput = {
+  scheduled_for: z
+    .string()
+    .max(40)
+    .optional()
+    .describe('Optional: schedule delivery for later. ISO date-time in IST, e.g. "2026-12-24T13:00:00+05:30", or "13:00" for the next 1 pm. Omit to deliver now. Use get_context for today\'s date and time.'),
+};
+
 export const placeOrderInput = {
   confirmation_id: z.string().describe('The confirmation_id returned by preview_order.'),
   acknowledge_warnings: z
