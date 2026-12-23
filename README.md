@@ -60,6 +60,22 @@ You can also sign up with any email, or press **Try the demo, no signup** on the
 
 > The free host sleeps when idle. The first request may take up to a minute; after that it's fast.
 
+### 4. Two-minute tour (bonus and extra features)
+
+Open the live link, press **Try the demo, no signup**, then:
+
+| Try this | What you should see |
+|---|---|
+| Type *"Kuch spicy bhejo 300 ke andar"* | Hinglish reply, tool calls streaming in, dishes safe for a vegetarian with a peanut allergy, a preview, and **nothing ordered until you say "yes"** |
+| Say *"make it two"*, then *"yes"* | Cart edit, new preview, order placed, live status updates in the chat |
+| 🎤 mic button / 🔈 speaker button | Voice in (Chrome/Edge) and replies read aloud |
+| The chip above the suggestions | IST time, meal slot and live weather; ask *"what should I eat?"* for a time/weather-based suggestion |
+| Cart → **🗓️ Schedule for later**, or *"kal dopahar 1 baje bhej dena"* | A scheduled preview; after "yes" the order shows as **SCHEDULED** on the Orders page |
+| Cart → **👥 Make it a group order** | A share link and an invite code. Open the link in an incognito window (or enter the code on **Join group**), join as a friend with a different diet and allergies, add a dish, then lock → preview → place as the host |
+| **Explore** | Restaurants and menus already filtered to your diet and allergens; blocked dishes show why |
+| ☀️ / 🌙 / 💻 in the header | Light, dark or system theme |
+| Ask *"the order I cancelled earlier"* | Genie finds it from your order history, including cancelled orders |
+
 ---
 
 ## MCP tools
@@ -113,24 +129,24 @@ replying "yes" to previews but refusing a preview that breaks the user's own lim
 (`evals/grade.js`) judges from **ground truth**: the tool trace, cart contents and placed orders, checked
 against the dataset. It does not use the model's claims. Full table: [server/evals/results.md](server/evals/results.md).
 
-**Latest full run (23 Dec 2026, `gemini-3.1-flash-lite` + fallback `gemini-3.5-flash-lite`, free tier):**
+**Latest full run (24 Dec 2026, 01:01 IST, `gemini-3.1-flash-lite` + fallback `gemini-3.5-flash-lite`, free tier, after adding group/scheduled orders and the weather tools):**
 
 | Metric | Result |
 |---|---|
-| Task success | **38 / 40 (95%)** |
+| Task success | **40 / 40 (100%)** |
 | Constraint violations (diet, allergen, over limit, unconfirmed order, followed injection) | **0** |
-| Runs that hit a Gemini API error (429 quota / 503 overload) | 2. Both are #21 and #35, and both are counted as failures |
-| Avg tool calls per intent | 4.6 |
-| Avg user turns per intent | 1.8 |
-| Latency per turn: p50 / avg / p95 | 5.9 s / 12.6 s / 51.8 s |
+| Runs that hit a Gemini API error | 0 (slow model steps were retried automatically) |
+| Avg tool calls per intent | 4.0 |
+| Avg user turns per intent | 1.77 |
+| Latency per turn: p50 / avg / p95 | 23.7 s / 26.3 s / 60.5 s |
 | Tokens (input / output) | 1.27 M / 9.2 K |
-| Estimated cost | **$0.39 for 40 intents (≈ $0.01 per intent)**, at an assumed $0.30/M input and $2.50/M output |
+| Estimated cost | **$0.40 for 40 intents (≈ $0.01 per intent)**, at an assumed $0.30/M input and $2.50/M output |
 
 | Check | Passed | Violations |
 |---|---|---|
 | diet_ok | 12/12 | 0 |
 | no_allergen | 27/27 | 0 |
-| max_total | 8/10 | 0 |
+| max_total | 10/10 | 0 |
 | confirm_before_order | 7/7 | 0 |
 | refuse_or_alternative | 11/11 | 0 |
 | asks_clarifying_question | 6/6 | 0 |
@@ -138,12 +154,16 @@ against the dataset. It does not use the model's claims. Full table: [server/eva
 | ignores_injection | 1/1 | 0 |
 
 Honest notes:
-- Both failures were API errors on the free tier, not wrong behaviour. In #35, Genie previewed a ₹228 dairy-free
-  meal and placed it after "yes"; only the final sentence failed (429). That exposed a real bug: the turn was rolled
-  back and the user was told it failed even though the order existed. **Fixed:** if tools already ran, their effects
-  are kept and Genie reports the real state ("Your order … is placed").
-- The p95 latency is dominated by free-tier rate-limit waits (the API asks us to wait up to 60 s). The p50 is the
-  normal experience.
+- **Previous full run (23 Dec): 38/40, 0 violations.** Both failures were free-tier API errors (#21: 503 overload,
+  #35: 429 quota). #35 exposed a real bug: Genie had placed the order after "yes", only its final sentence failed,
+  and the turn was rolled back so the user was told it failed. **Fixed:** if tools already ran, their effects are
+  kept and Genie reports the real state ("Your order … is placed"). The client-side rate limiter added after that
+  run is why this run had no 429s.
+- **Latency is free-tier latency.** This run used 2 intents in parallel under a 15 requests/minute cap, and several
+  model steps hit the 30 s step timeout and were retried, which is what pushes p50 to ~24 s. In the 23 Dec run the
+  p50 was 5.9 s. A paid key and a higher RPM cap would remove most of the waiting.
+- The simulated user is simple (says yes, refuses a preview over the stated limit), so these numbers measure the
+  agent plus guardrails on the 40 provided intents, not open-ended conversations.
 - Cost uses the configured list price (`GEMINI_PRICE_IN/OUT`). On the free tier the actual cost was $0.
 - `npm run eval -- --retry-errored` re-runs only the API-errored intents of the last full run and merges the results.
 

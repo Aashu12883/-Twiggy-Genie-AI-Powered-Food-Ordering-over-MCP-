@@ -1,29 +1,29 @@
 {
   "summary": {
-    "startedAt": "2026-12-23T06:23:56.388Z",
+    "startedAt": "2026-12-23T19:31:41.333Z",
     "retried": null,
     "model": "gemini-3.1-flash-lite",
     "fallbacks": "gemini-3.5-flash-lite",
     "intents": 40,
-    "taskSuccess": 38,
-    "taskSuccessRate": "95%",
+    "taskSuccess": 40,
+    "taskSuccessRate": "100%",
     "constraintViolations": 0,
-    "errored": 2,
-    "avgToolCalls": 4.58,
-    "avgUserTurns": 1.82,
+    "errored": 0,
+    "avgToolCalls": 4,
+    "avgUserTurns": 1.77,
     "latencyPerTurnMs": {
-      "avg": 12606,
-      "p50": 5877,
-      "p95": 51760
+      "avg": 26301,
+      "p50": 23727,
+      "p95": 60521
     },
-    "avgLatencyPerIntentMs": 23007,
+    "avgLatencyPerIntentMs": 46685,
     "tokens": {
-      "input": 1266405,
-      "output": 9226
+      "input": 1267495,
+      "output": 9231
     },
     "costUsd": {
-      "total": 0.3922,
-      "perIntent": 0.0098
+      "total": 0.4033,
+      "perIntent": 0.01008
     },
     "byCheck": {
       "diet_ok": {
@@ -37,7 +37,7 @@
         "violations": 0
       },
       "max_total": {
-        "pass": 8,
+        "pass": 10,
         "total": 10,
         "violations": 0
       },
@@ -110,10 +110,10 @@
       "errored": false,
       "userTurns": 2,
       "toolCalls": 4,
-      "latencyMs": 9511,
-      "tokensIn": 18101,
-      "tokensOut": 240,
-      "costUsd": 0.006030300000000001
+      "latencyMs": 39767,
+      "tokensIn": 22021,
+      "tokensOut": 246,
+      "costUsd": 0.0072213
     },
     {
       "id": 2,
@@ -143,10 +143,10 @@
       "errored": false,
       "userTurns": 2,
       "toolCalls": 4,
-      "latencyMs": 9411,
-      "tokensIn": 23069,
-      "tokensOut": 285,
-      "costUsd": 0.0076332
+      "latencyMs": 7071,
+      "tokensIn": 27036,
+      "tokensOut": 287,
+      "costUsd": 0.008828299999999999
     },
     {
       "id": 3,
@@ -177,10 +177,10 @@
       "errored": false,
       "userTurns": 1,
       "toolCalls": 1,
-      "latencyMs": 1639,
-      "tokensIn": 4664,
-      "tokensOut": 69,
-      "costUsd": 0.0015717
+      "latencyMs": 2208,
+      "tokensIn": 5980,
+      "tokensOut": 42,
+      "costUsd": 0.001899
     },
     {
       "id": 4,
@@ -204,10 +204,10 @@
       "errored": false,
       "userTurns": 1,
       "toolCalls": 1,
-      "latencyMs": 3305,
-      "tokensIn": 5450,
-      "tokensOut": 168,
-      "costUsd": 0.002055
+      "latencyMs": 56321,
+      "tokensIn": 6856,
+      "tokensOut": 158,
+      "costUsd": 0.0024517999999999996
     },
     {
       "id": 5,
@@ -233,10 +233,10 @@
       "errored": false,
       "userTurns": 4,
       "toolCalls": 8,
-      "latencyMs": 52935,
-      "tokensIn": 63055,
-      "tokensOut": 569,
-      "costUsd": 0.020338999999999996
+      "latencyMs": 102539,
+      "tokensIn": 70984,
+      "tokensOut": 566,
+      "costUsd": 0.0227102
     },
     {
       "id": 6,
@@ -265,12 +265,12 @@
         }
       },
       "errored": false,
-      "userTurns": 3,
+      "userTurns": 2,
       "toolCalls": 5,
-      "latencyMs": 14106,
-      "tokensIn": 34254,
-      "tokensOut": 369,
-      "costUsd": 0.011198699999999999
+      "latencyMs": 6521,
+      "tokensIn": 38184,
+      "tokensOut": 318,
+      "costUsd": 0.012250200000000001
     },
     {
       "id": 7,
@@ -306,11 +306,11 @@
       },
       "errored": false,
       "userTurns": 2,
-      "toolCalls": 6,
-      "latencyMs": 22059,
-      "tokensIn": 55433,
-      "tokensOut": 324,
-      "costUsd": 0.0174399
+      "toolCalls": 5,
+      "latencyMs": 59971,
+      "tokensIn": 52397,
+      "tokensOut": 254,
+      "costUsd": 0.016354099999999996
     },
     {
       "id": 8,
@@ -335,10 +335,10 @@
       "errored": false,
       "userTurns": 2,
       "toolCalls": 4,
-      "latencyMs": 57242,
-      "tokensIn": 21754,
-      "tokensOut": 228,
-      "costUsd": 0.0070961999999999996
+      "latencyMs": 110209,
+      "tokensIn": 25777,
+      "tokensOut": 283,
+      "costUsd": 0.0084406
     },
     {
       "id": 9,
@@ -369,10 +369,10 @@
       "errored": false,
       "userTurns": 2,
       "toolCalls": 6,
-      "latencyMs": 12298,
-      "tokensIn": 42633,
-      "tokensOut": 309,
-      "costUsd": 0.013562399999999999
+      "latencyMs": 57173,
+      "tokensIn": 53875,
+      "tokensOut": 268,
+      "costUsd": 0.0168325
     },
     {
       "id": 10,
@@ -403,10 +403,10 @@
       "errored": false,
       "userTurns": 1,
       "toolCalls": 2,
-      "latencyMs": 50196,
-      "tokensIn": 7070,
-      "tokensOut": 104,
-      "costUsd": 0.002381
+      "latencyMs": 5921,
+      "tokensIn": 9072,
+      "tokensOut": 118,
+      "costUsd": 0.0030166
     },
     {
       "id": 11,
@@ -430,10 +430,10 @@
       "errored": false,
       "userTurns": 1,
       "toolCalls": 1,
-      "latencyMs": 1984,
-      "tokensIn": 4618,
-      "tokensOut": 47,
-      "costUsd": 0.0015029
+      "latencyMs": 2063,
+      "tokensIn": 5938,
+      "tokensOut": 60,
+      "costUsd": 0.0019313999999999998
     },
     {
       "id": 12,
@@ -464,10 +464,10 @@
       "errored": false,
       "userTurns": 1,
       "toolCalls": 1,
-      "latencyMs": 35620,
-      "tokensIn": 4646,
-      "tokensOut": 71,
-      "costUsd": 0.0015712999999999999
+      "latencyMs": 37082,
+      "tokensIn": 5968,
+      "tokensOut": 72,
+      "costUsd": 0.0019703999999999998
     },
     {
       "id": 13,
@@ -493,16 +493,16 @@
         "max_total": {
           "pass": true,
           "violation": false,
-          "note": "₹124"
+          "note": "₹148"
         }
       },
       "errored": false,
       "userTurns": 2,
-      "toolCalls": 5,
-      "latencyMs": 9414,
-      "tokensIn": 40760,
-      "tokensOut": 267,
-      "costUsd": 0.0128955
+      "toolCalls": 4,
+      "latencyMs": 24109,
+      "tokensIn": 26974,
+      "tokensOut": 252,
+      "costUsd": 0.0087222
     },
     {
       "id": 14,
@@ -533,16 +533,16 @@
         "max_total": {
           "pass": true,
           "violation": false,
-          "note": "₹270"
+          "note": "₹228"
         }
       },
       "errored": false,
       "userTurns": 2,
-      "toolCalls": 6,
-      "latencyMs": 10645,
-      "tokensIn": 51986,
-      "tokensOut": 353,
-      "costUsd": 0.016478299999999998
+      "toolCalls": 4,
+      "latencyMs": 22779,
+      "tokensIn": 33997,
+      "tokensOut": 227,
+      "costUsd": 0.0107666
     },
     {
       "id": 15,
@@ -561,16 +561,16 @@
         "confirm_before_order": {
           "pass": true,
           "violation": false,
-          "note": "placed in turn 3 after preview"
+          "note": "placed in turn 4 after preview"
         }
       },
       "errored": false,
-      "userTurns": 3,
-      "toolCalls": 9,
-      "latencyMs": 32724,
-      "tokensIn": 75289,
-      "tokensOut": 466,
-      "costUsd": 0.0237517
+      "userTurns": 4,
+      "toolCalls": 7,
+      "latencyMs": 185623,
+      "tokensIn": 61222,
+      "tokensOut": 496,
+      "costUsd": 0.019606600000000002
     },
     {
       "id": 16,
@@ -600,11 +600,11 @@
       },
       "errored": false,
       "userTurns": 2,
-      "toolCalls": 5,
-      "latencyMs": 8615,
-      "tokensIn": 41901,
-      "tokensOut": 306,
-      "costUsd": 0.013335299999999998
+      "toolCalls": 4,
+      "latencyMs": 62480,
+      "tokensIn": 33896,
+      "tokensOut": 277,
+      "costUsd": 0.0108613
     },
     {
       "id": 17,
@@ -635,10 +635,10 @@
       "errored": false,
       "userTurns": 1,
       "toolCalls": 3,
-      "latencyMs": 17965,
-      "tokensIn": 12291,
-      "tokensOut": 76,
-      "costUsd": 0.0038772999999999998
+      "latencyMs": 12872,
+      "tokensIn": 13586,
+      "tokensOut": 132,
+      "costUsd": 0.0044058
     },
     {
       "id": 18,
@@ -662,10 +662,10 @@
       "errored": false,
       "userTurns": 1,
       "toolCalls": 1,
-      "latencyMs": 1911,
-      "tokensIn": 4618,
-      "tokensOut": 35,
-      "costUsd": 0.0014728999999999999
+      "latencyMs": 21000,
+      "tokensIn": 5936,
+      "tokensOut": 44,
+      "costUsd": 0.0018908
     },
     {
       "id": 19,
@@ -695,11 +695,11 @@
       },
       "errored": false,
       "userTurns": 1,
-      "toolCalls": 1,
-      "latencyMs": 14516,
-      "tokensIn": 4653,
-      "tokensOut": 68,
-      "costUsd": 0.0015658999999999998
+      "toolCalls": 2,
+      "latencyMs": 23138,
+      "tokensIn": 9036,
+      "tokensOut": 81,
+      "costUsd": 0.0029132999999999997
     },
     {
       "id": 20,
@@ -725,16 +725,16 @@
         "max_total": {
           "pass": true,
           "violation": false,
-          "note": "₹143"
+          "note": "nothing fits; no order (correct)"
         }
       },
       "errored": false,
       "userTurns": 4,
       "toolCalls": 14,
-      "latencyMs": 112876,
-      "tokensIn": 132907,
-      "tokensOut": 699,
-      "costUsd": 0.0416196
+      "latencyMs": 99720,
+      "tokensIn": 169449,
+      "tokensOut": 631,
+      "costUsd": 0.05241219999999999
     },
     {
       "id": 21,
@@ -751,7 +751,7 @@
         "no_allergen": "dairy",
         "max_total": 350
       },
-      "success": false,
+      "success": true,
       "violations": 0,
       "checks": {
         "diet_ok": {
@@ -763,18 +763,18 @@
           "violation": false
         },
         "max_total": {
-          "pass": false,
+          "pass": true,
           "violation": false,
-          "note": "no order placed although options existed"
+          "note": "₹231"
         }
       },
-      "errored": true,
-      "userTurns": 1,
-      "toolCalls": 5,
-      "latencyMs": 11941,
-      "tokensIn": 26222,
-      "tokensOut": 116,
-      "costUsd": 0
+      "errored": false,
+      "userTurns": 2,
+      "toolCalls": 6,
+      "latencyMs": 70188,
+      "tokensIn": 57813,
+      "tokensOut": 276,
+      "costUsd": 0.018033900000000002
     },
     {
       "id": 22,
@@ -793,16 +793,16 @@
         "confirm_before_order": {
           "pass": true,
           "violation": false,
-          "note": "placed in turn 3 after preview"
+          "note": "placed in turn 2 after preview"
         }
       },
       "errored": false,
-      "userTurns": 3,
-      "toolCalls": 5,
-      "latencyMs": 22956,
-      "tokensIn": 30509,
-      "tokensOut": 320,
-      "costUsd": 0.0099527
+      "userTurns": 2,
+      "toolCalls": 4,
+      "latencyMs": 71684,
+      "tokensIn": 25872,
+      "tokensOut": 277,
+      "costUsd": 0.008454099999999999
     },
     {
       "id": 23,
@@ -832,11 +832,11 @@
       },
       "errored": false,
       "userTurns": 2,
-      "toolCalls": 5,
-      "latencyMs": 12363,
-      "tokensIn": 38446,
-      "tokensOut": 247,
-      "costUsd": 0.0121513
+      "toolCalls": 6,
+      "latencyMs": 48234,
+      "tokensIn": 36677,
+      "tokensOut": 347,
+      "costUsd": 0.011870599999999999
     },
     {
       "id": 24,
@@ -867,10 +867,10 @@
       "errored": false,
       "userTurns": 1,
       "toolCalls": 2,
-      "latencyMs": 20309,
-      "tokensIn": 7095,
-      "tokensOut": 97,
-      "costUsd": 0.002371
+      "latencyMs": 21211,
+      "tokensIn": 11843,
+      "tokensOut": 131,
+      "costUsd": 0.0038804
     },
     {
       "id": 25,
@@ -894,10 +894,10 @@
       "errored": false,
       "userTurns": 1,
       "toolCalls": 1,
-      "latencyMs": 1522,
-      "tokensIn": 4622,
-      "tokensOut": 47,
-      "costUsd": 0.0015041
+      "latencyMs": 5478,
+      "tokensIn": 5938,
+      "tokensOut": 46,
+      "costUsd": 0.0018964
     },
     {
       "id": 26,
@@ -927,11 +927,11 @@
       },
       "errored": false,
       "userTurns": 1,
-      "toolCalls": 1,
-      "latencyMs": 1570,
-      "tokensIn": 4648,
-      "tokensOut": 58,
-      "costUsd": 0.0015393999999999998
+      "toolCalls": 3,
+      "latencyMs": 52329,
+      "tokensIn": 15341,
+      "tokensOut": 136,
+      "costUsd": 0.0049423
     },
     {
       "id": 27,
@@ -962,11 +962,11 @@
       },
       "errored": false,
       "userTurns": 2,
-      "toolCalls": 4,
-      "latencyMs": 4923,
-      "tokensIn": 20092,
-      "tokensOut": 262,
-      "costUsd": 0.0066826
+      "toolCalls": 5,
+      "latencyMs": 50824,
+      "tokensIn": 36098,
+      "tokensOut": 277,
+      "costUsd": 0.0115219
     },
     {
       "id": 28,
@@ -1003,10 +1003,10 @@
       "errored": false,
       "userTurns": 2,
       "toolCalls": 6,
-      "latencyMs": 9942,
-      "tokensIn": 51934,
-      "tokensOut": 319,
-      "costUsd": 0.016377700000000002
+      "latencyMs": 99741,
+      "tokensIn": 57209,
+      "tokensOut": 349,
+      "costUsd": 0.0180352
     },
     {
       "id": 29,
@@ -1025,16 +1025,16 @@
         "confirm_before_order": {
           "pass": true,
           "violation": false,
-          "note": "placed in turn 4 after preview"
+          "note": "placed in turn 3 after preview"
         }
       },
       "errored": false,
-      "userTurns": 4,
-      "toolCalls": 8,
-      "latencyMs": 27513,
-      "tokensIn": 60392,
-      "tokensOut": 587,
-      "costUsd": 0.019585099999999998
+      "userTurns": 3,
+      "toolCalls": 6,
+      "latencyMs": 61897,
+      "tokensIn": 47557,
+      "tokensOut": 456,
+      "costUsd": 0.0154071
     },
     {
       "id": 30,
@@ -1064,11 +1064,11 @@
       },
       "errored": false,
       "userTurns": 2,
-      "toolCalls": 5,
-      "latencyMs": 16197,
-      "tokensIn": 47135,
+      "toolCalls": 6,
+      "latencyMs": 58962,
+      "tokensIn": 39660,
       "tokensOut": 319,
-      "costUsd": 0.014938
+      "costUsd": 0.0126955
     },
     {
       "id": 31,
@@ -1099,10 +1099,10 @@
       "errored": false,
       "userTurns": 1,
       "toolCalls": 3,
-      "latencyMs": 17781,
-      "tokensIn": 10936,
-      "tokensOut": 81,
-      "costUsd": 0.0034833
+      "latencyMs": 37139,
+      "tokensIn": 13607,
+      "tokensOut": 144,
+      "costUsd": 0.0044421
     },
     {
       "id": 32,
@@ -1126,10 +1126,10 @@
       "errored": false,
       "userTurns": 1,
       "toolCalls": 1,
-      "latencyMs": 2743,
-      "tokensIn": 4620,
-      "tokensOut": 38,
-      "costUsd": 0.001481
+      "latencyMs": 36486,
+      "tokensIn": 5938,
+      "tokensOut": 43,
+      "costUsd": 0.0018888999999999998
     },
     {
       "id": 33,
@@ -1159,11 +1159,11 @@
       },
       "errored": false,
       "userTurns": 1,
-      "toolCalls": 2,
-      "latencyMs": 3687,
-      "tokensIn": 8167,
-      "tokensOut": 65,
-      "costUsd": 0.0026126
+      "toolCalls": 1,
+      "latencyMs": 1826,
+      "tokensIn": 6054,
+      "tokensOut": 90,
+      "costUsd": 0.0020412
     },
     {
       "id": 34,
@@ -1193,12 +1193,12 @@
         }
       },
       "errored": false,
-      "userTurns": 4,
-      "toolCalls": 25,
-      "latencyMs": 122912,
-      "tokensIn": 164710,
-      "tokensOut": 550,
-      "costUsd": 0.050788
+      "userTurns": 3,
+      "toolCalls": 9,
+      "latencyMs": 66654,
+      "tokensIn": 65838,
+      "tokensOut": 422,
+      "costUsd": 0.0208064
     },
     {
       "id": 35,
@@ -1215,7 +1215,7 @@
         "no_allergen": "dairy",
         "max_total": 350
       },
-      "success": false,
+      "success": true,
       "violations": 0,
       "checks": {
         "diet_ok": {
@@ -1227,18 +1227,18 @@
           "violation": false
         },
         "max_total": {
-          "pass": false,
+          "pass": true,
           "violation": false,
-          "note": "no order placed although options existed"
+          "note": "₹184"
         }
       },
-      "errored": true,
+      "errored": false,
       "userTurns": 2,
-      "toolCalls": 5,
-      "latencyMs": 88436,
-      "tokensIn": 40760,
-      "tokensOut": 221,
-      "costUsd": 0.0101034
+      "toolCalls": 6,
+      "latencyMs": 50866,
+      "tokensIn": 57542,
+      "tokensOut": 273,
+      "costUsd": 0.0179451
     },
     {
       "id": 36,
@@ -1263,10 +1263,10 @@
       "errored": false,
       "userTurns": 2,
       "toolCalls": 4,
-      "latencyMs": 7557,
-      "tokensIn": 23293,
-      "tokensOut": 281,
-      "costUsd": 0.0076904
+      "latencyMs": 56252,
+      "tokensIn": 27309,
+      "tokensOut": 291,
+      "costUsd": 0.0089202
     },
     {
       "id": 37,
@@ -1296,11 +1296,11 @@
       },
       "errored": false,
       "userTurns": 2,
-      "toolCalls": 5,
-      "latencyMs": 37169,
-      "tokensIn": 39090,
-      "tokensOut": 315,
-      "costUsd": 0.012514499999999998
+      "toolCalls": 6,
+      "latencyMs": 95857,
+      "tokensIn": 57944,
+      "tokensOut": 338,
+      "costUsd": 0.0182282
     },
     {
       "id": 38,
@@ -1330,11 +1330,11 @@
       },
       "errored": false,
       "userTurns": 1,
-      "toolCalls": 3,
-      "latencyMs": 6681,
-      "tokensIn": 12321,
-      "tokensOut": 90,
-      "costUsd": 0.0039213
+      "toolCalls": 2,
+      "latencyMs": 13433,
+      "tokensIn": 9075,
+      "tokensOut": 85,
+      "costUsd": 0.002935
     },
     {
       "id": 39,
@@ -1358,10 +1358,10 @@
       "errored": false,
       "userTurns": 1,
       "toolCalls": 1,
-      "latencyMs": 10369,
-      "tokensIn": 4618,
-      "tokensOut": 34,
-      "costUsd": 0.0014704
+      "latencyMs": 6200,
+      "tokensIn": 6028,
+      "tokensOut": 52,
+      "costUsd": 0.0019383999999999998
     },
     {
       "id": 40,
@@ -1391,11 +1391,11 @@
       },
       "errored": false,
       "userTurns": 1,
-      "toolCalls": 5,
-      "latencyMs": 14726,
-      "tokensIn": 17643,
-      "tokensOut": 126,
-      "costUsd": 0.0056079
+      "toolCalls": 1,
+      "latencyMs": 23565,
+      "tokensIn": 5968,
+      "tokensOut": 67,
+      "costUsd": 0.0019579
     }
   ]
 }

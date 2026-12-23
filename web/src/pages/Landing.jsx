@@ -12,6 +12,8 @@ const FEATURES = [
   { icon: '🎙️', title: 'Voice and Hinglish', text: '"Kuch spicy bhejo 300 ke andar" works. Speak your order and hear the reply.' },
   { icon: '👥', title: 'Group orders', text: 'Share a link; friends add their own dishes, each checked for their allergens.' },
   { icon: '⏰', title: 'Schedule for later', text: '"Lunch kal 1 baje" books a delivery slot when the restaurant is open.' },
+  { icon: '🌦️', title: 'Weather and time aware', text: 'Raining? Something hot. A hot afternoon? Something light. Suggestions follow the live weather in your city and the time of day.' },
+  { icon: '🛵', title: 'Live tracking', text: 'Placed → preparing → out for delivery, pushed into the chat as it happens. Cancel while it is still early.' },
 ];
 
 export default function Landing() {
@@ -54,7 +56,7 @@ export default function Landing() {
         <p className="mt-3 text-xs text-stone-500">The demo signs you in as a fresh guest: vegetarian, no peanuts, Bengaluru, ₹500 budget.</p>
       </section>
 
-      <section className="mt-14 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Features">
+      <section className="mt-14 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Features">
         {FEATURES.map((f) => (
           <div key={f.title} className="rounded-2xl border border-stone-200 bg-white p-4">
             <div className="text-2xl" aria-hidden>{f.icon}</div>

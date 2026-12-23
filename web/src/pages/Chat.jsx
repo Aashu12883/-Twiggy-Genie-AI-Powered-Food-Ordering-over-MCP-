@@ -12,12 +12,13 @@ import { speak, useSpeechInput } from '../hooks/useSpeech.js';
 
 export const ORDER_NOW = 'Preview my cart so I can place the order now.';
 
-function suggestionsFor(user, favourites) {
+function suggestionsFor(user, favourites, context) {
+  // Meal slot from the server's IST clock (falls back to the browser clock until /api/context answers).
   const h = new Date().getHours();
-  const meal = h < 11 ? 'breakfast' : h < 16 ? 'lunch' : h < 19 ? 'evening snack' : 'dinner';
+  const meal = context?.time_of_day || (h >= 5 && h < 11 ? 'breakfast' : h >= 11 && h < 16 ? 'lunch' : h >= 16 && h < 19 ? 'evening snack' : h >= 19 && h < 23 ? 'dinner' : 'late night');
   const list = [
     `Something spicy under ₹300 that arrives in 30 minutes`,
-    `A light ${user.diet === 'jain' ? 'Jain ' : ''}${meal} under ₹250`,
+    `A light ${user.diet === 'jain' ? 'Jain ' : ''}${meal === 'late night' ? 'late-night snack' : meal} under ₹250`,
     'Kuch meetha bhejo, 150 ke andar',
     '🗓️ Schedule a veg thali for lunch tomorrow at 1 pm',
     '👥 Start a group order with friends',
@@ -27,13 +28,36 @@ function suggestionsFor(user, favourites) {
   return list;
 }
 
-/** "Dinner · 22:34 · 🌧️ 24°C light rain in Bengaluru" (weather is optional). */
-function ContextChip({ c }) {
+// What the weather suggests, in plain words (the server only sends a hint for rain, heat or cold).
+function weatherMood(c) {
   const w = c.weather;
+  if (!w) return null;
+  if (/rain|drizzle|thunder/.test(w.condition)) return 'Rainy outside: chai-time snacks, soup or a hot biryani?';
+  if (w.temp_c >= 32) return 'Hot out there: something light and cooling, like curd rice or a dessert?';
+  if (w.temp_c <= 18) return 'A bit chilly: something warm and comforting?';
+  return 'Pleasant weather: a good time to try something new.';
+}
+
+/** Live weather + time card. Its button asks Genie for a suggestion that fits both. */
+function WeatherCard({ c, onAsk, disabled }) {
+  const w = c.weather;
+  const ask = w
+    ? `It's ${w.temp_c}°C and ${w.condition} in ${c.city} right now (${c.time_of_day}, ${c.ist_time} IST). Suggest something that suits this weather and time.`
+    : `It's ${c.time_of_day} (${c.ist_time} IST) in ${c.city}. Suggest something that suits this time of day.`;
   return (
-    <p className="mx-auto mb-3 inline-block rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-xs text-stone-600">
-      {c.time_of_day} · {c.ist_time} IST{w ? ` · ${w.emoji || ""} ${Math.round(w.temp_c)}°C ${w.condition}` : ""}{c.city ? ` in ${c.city}` : ""}
-    </p>
+    <div className="mx-auto mb-4 flex items-center gap-3 rounded-2xl border border-sky-200 bg-sky-100 px-4 py-3 text-left">
+      <div className="text-3xl" aria-hidden>{w?.emoji || '🕒'}</div>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold text-stone-800">
+          {w ? `${w.temp_c}°C, ${w.condition} in ${c.city}` : c.city} · {c.time_of_day} · {c.ist_time} IST
+        </p>
+        <p className="text-xs text-stone-600">{weatherMood(c) || 'Suggestions follow the time of day.'}</p>
+      </div>
+      <button onClick={() => onAsk(ask)} disabled={disabled}
+        className="shrink-0 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-onbrand hover:bg-sky-500 disabled:opacity-50">
+        Suggest for this weather
+      </button>
+    </div>
   );
 }
 
@@ -177,13 +201,13 @@ export default function Chat() {
 
         <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
           {messages.length === 0 && (
-            <div className="mx-auto mt-8 max-w-md text-center">
+            <div className="mx-auto mt-8 max-w-lg text-center">
               <div className="mb-2 text-5xl">🧞</div>
               <h2 className="mb-1 text-lg font-semibold">Hi {user.name || 'there'}! What are you craving?</h2>
-              {context?.time_of_day && <ContextChip c={context} />}
+              {context?.time_of_day && <WeatherCard c={context} onAsk={send} disabled={busy} />}
               <p className="mb-5 text-sm text-stone-500">Ask in English, Hindi or Hinglish. I’ll respect your diet and allergens and always confirm before ordering.</p>
               <div className="flex flex-col gap-2">
-                {suggestionsFor(user, favourites).map((s) => (
+                {suggestionsFor(user, favourites, context).map((s) => (
                   <button key={s} onClick={() => send(s)} className="rounded-xl border border-stone-200 px-3 py-2 text-left text-sm hover:border-brand-500 hover:bg-brand-50">{s}</button>
                 ))}
               </div>
