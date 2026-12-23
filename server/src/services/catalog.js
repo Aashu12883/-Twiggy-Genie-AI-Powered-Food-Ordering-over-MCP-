@@ -2,7 +2,7 @@
 // diet and allergens, and restaurant text is sanitised.
 import { Restaurant, Dish } from '../models/index.js';
 import { AppError } from './errors.js';
-import { safeDishFilter, checkDishForUser } from './diet.js';
+import { safeDishFilter, checkDishForUser, dishAllergens } from './diet.js';
 import { haversineKm, travelMinutes, round1 } from './eta.js';
 import { sanitizeDescription } from './sanitize.js';
 import { isAcceptingOrders } from './hours.js';
@@ -57,7 +57,7 @@ export function publicDish(d, user, restaurant, address) {
     veg_type: d.veg_type,
     jain_friendly: d.jain_friendly,
     spice_level: d.spice_level,
-    allergens: d.allergens,
+    allergens: dishAllergens(d), // restaurant tags + allergens implied by the dish name
     price: d.price,
     prep_minutes: d.prep_minutes,
     rating: d.rating,
@@ -97,7 +97,8 @@ export async function searchRestaurants(user, filters = {}) {
     if (f.min_spice) dFilter.spice_level.$gte = f.min_spice;
     if (f.max_spice) dFilter.spice_level.$lte = f.max_spice;
   }
-  const dishes = await Dish.find(dFilter).lean();
+  // Mongo filter uses the stored tags; checkDishForUser adds the name-based allergen layer.
+  const dishes = (await Dish.find(dFilter).lean()).filter((d) => !checkDishForUser(user, d));
 
   const words = queryWords(f.query);
   const byRestaurant = new Map();

@@ -2,7 +2,7 @@
 // contains one of their allergens can never get in. These checks are the guardrail — not the prompt.
 import { Cart, Dish, Restaurant } from '../models/index.js';
 import { AppError } from './errors.js';
-import { checkDishForUser } from './diet.js';
+import { checkDishForUser, dishAllergens } from './diet.js';
 import { travelMinutes } from './eta.js';
 import { isAcceptingOrders } from './hours.js';
 import { config } from '../config.js';
@@ -130,7 +130,7 @@ export async function summarizeCart(user, cart) {
       name: d.name,
       veg_type: d.veg_type,
       spice_level: d.spice_level,
-      allergens: d.allergens,
+      allergens: dishAllergens(d),
       price: d.price,
       quantity: i.qty,
       line_total: d.price * i.qty,

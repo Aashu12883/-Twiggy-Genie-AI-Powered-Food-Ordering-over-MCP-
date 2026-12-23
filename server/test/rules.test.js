@@ -64,3 +64,19 @@ describe('ETA', () => {
     expect(travelMinutes({ lat: 1, lng: 1 }, { lat: 1, lng: 1 })).toBe(5);
   });
 });
+
+describe('name-based allergen layer', () => {
+  it('catches allergens the tags miss', async () => {
+    const { checkDishForUser, inferAllergensFromName } = await import('../src/services/diet.js');
+    expect(inferAllergensFromName('Prawn Curry (Large)')).toContain('shellfish');
+    expect(inferAllergensFromName('Paneer Butter Masala')).toContain('dairy');
+    // a mislabelled dish: name says prawn, tags say nothing
+    const r = checkDishForUser({ diet: 'nonveg', allergens: ['shellfish'] }, { name: 'Prawn Curry', veg_type: 'nonveg', allergens: [] });
+    expect(r.code).toBe('ALLERGEN_CONFLICT');
+  });
+  it('adds no false positives on the real dataset', async () => {
+    const { allergenTagMismatches } = await import('../src/services/diet.js');
+    const { default: dishes } = await import('../data/dishes.json', { with: { type: 'json' } });
+    expect(allergenTagMismatches(dishes)).toEqual([]);
+  });
+});

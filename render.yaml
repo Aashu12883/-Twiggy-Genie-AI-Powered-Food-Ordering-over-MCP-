@@ -1,0 +1,30 @@
+# Render Blueprint: one web service runs the Express API + MCP server and serves the built React app.
+# Deploy: Render dashboard → New → Blueprint → pick this repo. Fill the env vars marked sync:false.
+services:
+  - type: web
+    name: twiggy-genie
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: cd server && npm ci && cd ../web && npm ci --include=dev && npm run build
+    startCommand: cd server && npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22
+      - key: MONGODB_URI
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: PUBLIC_URL
+        sync: false # e.g. https://twiggy-genie.onrender.com
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GEMINI_MODEL
+        value: gemini-3.1-flash-lite
+      - key: GEMINI_FALLBACK_MODELS
+        value: gemini-3.5-flash-lite
+      - key: SIM_SPEED
+        value: 10

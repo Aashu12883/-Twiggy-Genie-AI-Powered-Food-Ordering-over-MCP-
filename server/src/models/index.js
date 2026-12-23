@@ -131,10 +131,17 @@ const conversationSchema = new Schema(
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     contents: { type: Array, default: [] }, // Gemini "contents" (user/model/function turns)
     // Agent-side guard state: last preview shown to the user and how many times they said yes to it.
+    // Constraints the user stated in chat ("allergic to soy", "I'm vegetarian"), enforced in code
+    // on top of the profile for the rest of this conversation.
+    sessionConstraints: {
+      allergens: [{ type: String, enum: ALLERGENS }],
+      diet: { type: String, enum: [...DIETS, null], default: null },
+    },
     pendingPreview: {
       confirmationId: String,
       total: Number,
       requiresAcknowledgement: Boolean,
+      overLimit: { type: Number, default: null },
       yesCount: { type: Number, default: 0 },
     },
   },

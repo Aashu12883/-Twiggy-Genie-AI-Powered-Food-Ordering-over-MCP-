@@ -10,8 +10,26 @@ import { createMcpServer } from '../mcp/server.js';
 import { viewCart } from '../services/cart.js';
 import { buildSystemPrompt } from './prompt.js';
 import { geminiStep } from './llm.js';
-import { startTurn, checkToolCall, afterToolCall, statedMaxTotal, CART_MUTATIONS } from './guards.js';
+import { startTurn, checkToolCall, afterToolCall, statedMaxTotal, effectiveConstraints, CART_MUTATIONS } from './guards.js';
 import { config } from '../config.js';
+
+/**
+ * The user as the tools should see them for this conversation: profile + constraints stated in chat.
+ * A plain object with the same shape the services use, so every MCP-side guard applies the merged rules.
+ */
+function withSessionConstraints(user, constraints) {
+  const profile = user.toProfile();
+  const merged = { ...profile, allergens: constraints.allergens, diet: constraints.diet };
+  return {
+    _id: user._id,
+    name: user.name,
+    address: profile.address,
+    diet: merged.diet,
+    allergens: merged.allergens,
+    budget: user.budget,
+    toProfile: () => merged,
+  };
+}
 
 const MAX_HISTORY = 60; // Gemini content entries kept per conversation
 const CART_TOOLS = new Set([...CART_MUTATIONS, 'view_cart', 'preview_order', 'place_order']);
@@ -71,14 +89,18 @@ function summarize(name, result) {
  */
 export async function runGenieTurn({ user, message, conversation, onEvent = () => {}, llmStep = geminiStep, maxSteps = 8 }) {
   const started = Date.now();
-  const tools = await connectTools(user);
-  const profile = user.toProfile();
-  const systemInstruction = buildSystemPrompt(profile);
-
   const contents = [...(conversation.contents || [])];
   const turn = startTurn(conversation.pendingPreview, message);
   contents.push({ role: 'user', parts: [{ text: message }] });
-  const maxTotal = statedMaxTotal(userTexts(contents));
+  const texts = userTexts(contents);
+  const maxTotal = statedMaxTotal(texts);
+
+  // Allergies/diet said in chat are merged into the user the tools see — enforced by code, not by the prompt.
+  const constraints = effectiveConstraints(user.toProfile(), texts, conversation.sessionConstraints || {});
+  const effectiveUser = withSessionConstraints(user, constraints);
+  const tools = await connectTools(effectiveUser);
+  const systemInstruction = buildSystemPrompt(effectiveUser.toProfile(), constraints.added);
+  if (constraints.added.allergens.length || constraints.added.diet) onEvent({ type: 'constraints', ...constraints.added });
 
   const trace = [];
   const usage = { input: 0, output: 0, steps: 0 };
@@ -125,18 +147,18 @@ export async function runGenieTurn({ user, message, conversation, onEvent = () =
             payload = { result: res.structuredContent };
           }
         }
-        afterToolCall(turn, fc.name, ok, payload.result);
+        afterToolCall(turn, fc.name, ok, payload.result, { statedLimit: maxTotal });
 
         // Code-level check of the user's own stated limit ("under 300"): tell the model before it shows the preview.
         if (ok && fc.name === 'preview_order' && maxTotal && payload.result.cart.total > maxTotal) {
-          payload.guard_note = `The total ₹${payload.result.cart.total} is above the user's stated limit of ₹${maxTotal}. Change the cart to fit, or tell the user nothing fits — do not ask them to confirm this order as-is.`;
+          payload.guard_note = `The total ₹${payload.result.cart.total} is above the user's stated limit of ₹${maxTotal}. Change the cart to fit, or tell the user plainly it is over their limit. Genie will not place it unless the user confirms twice.`;
         }
         if (ok && fc.name === 'place_order') placedOrder = payload.result;
 
         const entry = { id: callId, name: fc.name, args: verdict.allow ? verdict.args : args, ok, summary: ok ? summarize(fc.name, payload.result) : payload.error?.message, error: ok ? undefined : payload.error };
         trace.push({ ...entry, result: payload.result });
         onEvent({ type: 'tool_result', ...entry, result: payload.result });
-        if (ok && CART_TOOLS.has(fc.name)) onEvent({ type: 'cart', cart: JSON.parse(JSON.stringify(await viewCart(user))) });
+        if (ok && CART_TOOLS.has(fc.name)) onEvent({ type: 'cart', cart: JSON.parse(JSON.stringify(await viewCart(effectiveUser))) });
 
         responses.push({ functionResponse: { id: fc.id, name: fc.name, response: payload } });
       }
@@ -151,25 +173,49 @@ export async function runGenieTurn({ user, message, conversation, onEvent = () =
     }
   } catch (err) {
     await tools.close();
-    console.error('[genie] turn failed:', err.message);
+    console.error('[genie] turn failed:', String(err.message).replace(/\s+/g, ' ').slice(0, 200));
     const friendly = /429|quota|RESOURCE_EXHAUSTED/i.test(err.message)
       ? 'Genie is getting too many requests right now. Please try again in a minute.'
       : 'Genie hit a problem talking to the AI model. Please try again.';
+
+    // If tools already ran (e.g. the order WAS placed and only the final reply failed), keep their effects in
+    // the history and tell the user the real state — never claim failure for something that happened.
+    const last = contents[contents.length - 1];
+    const toolExchangeComplete = last?.role === 'user' && last.parts.some((x) => x.functionResponse);
+    if (trace.length && toolExchangeComplete) {
+      const preview = turn.previewedThisTurn ? turn.pending : null;
+      const recovery = placedOrder
+        ? `Your order from ${placedOrder.restaurant.name} is placed — order ${placedOrder.order_id}, total ₹${placedOrder.total}, arriving in about ${placedOrder.eta_minutes} minutes. (The AI model had a hiccup finishing this reply.)`
+        : preview
+          ? `Your preview is ready: total ₹${preview.total}. Reply "yes" to place the order. (The AI model had a hiccup finishing this reply.)`
+          : `${friendly} (Your cart is saved.)`;
+      onEvent({ type: 'text', delta: recovery });
+      contents.push({ role: 'model', parts: [{ text: recovery }] });
+      await persist(conversation, contents, turn, constraints);
+      return { text: recovery, error: err.message, toolCalls: trace, placedOrder, usage, latencyMs: Date.now() - started };
+    }
+
     onEvent({ type: 'error', message: friendly });
-    // History is left unchanged so a failed turn never leaves half a tool exchange behind.
+    // Nothing happened yet, so history is left unchanged (no half tool exchange is ever stored).
     return { text: friendly, error: err.message, toolCalls: trace, usage, latencyMs: Date.now() - started };
   }
 
   await tools.close();
+  await persist(conversation, contents, turn, constraints);
+
+  const cost = (usage.input * config.gemini.pricePerMInput + usage.output * config.gemini.pricePerMOutput) / 1e6;
+  return { text: finalText, toolCalls: trace, placedOrder, usage: { ...usage, costUsd: cost }, latencyMs: Date.now() - started };
+}
+
+/** Saves history, the agent guard state and chat-stated constraints on the conversation. */
+async function persist(conversation, contents, turn, constraints) {
   conversation.contents = trimHistory(contents);
-  conversation.pendingPreview = turn.pending || { confirmationId: null, total: null, requiresAcknowledgement: false, yesCount: 0 };
+  conversation.sessionConstraints = { allergens: constraints.added.allergens, diet: constraints.added.diet };
+  conversation.pendingPreview = turn.pending || { confirmationId: null, total: null, requiresAcknowledgement: false, overLimit: null, yesCount: 0 };
   if (typeof conversation.save === 'function') {
     conversation.markModified?.('contents');
     await conversation.save();
   }
-
-  const cost = (usage.input * config.gemini.pricePerMInput + usage.output * config.gemini.pricePerMOutput) / 1e6;
-  return { text: finalText, toolCalls: trace, placedOrder, usage: { ...usage, costUsd: cost }, latencyMs: Date.now() - started };
 }
 
 /** Converts stored Gemini contents into simple chat messages for the UI. */

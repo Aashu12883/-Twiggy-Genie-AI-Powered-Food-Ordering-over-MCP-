@@ -69,26 +69,30 @@ export function checkToolCall(turn, name, args) {
     };
   }
   if (p.requiresAcknowledgement && p.yesCount < 2) {
-    return {
-      allow: false,
-      reason: `BLOCKED_BY_GENIE: this order (₹${p.total}) is above ₹2,000 or above the user's budget. Ask the user to confirm the exact amount ONE more time before placing it.`,
-    };
+    const why = p.overLimit
+      ? `is above the limit the user asked for (₹${p.overLimit}). Tell them clearly that it is over their limit and ask them to confirm ONE more time, or offer something cheaper`
+      : `is above ₹2,000 or above the user's budget. Ask the user to confirm the exact amount ONE more time`;
+    return { allow: false, reason: `BLOCKED_BY_GENIE: this order (₹${p.total}) ${why} before placing it.` };
   }
   // The model never decides acknowledge_warnings itself — code sets it from the user's confirmations.
   return {
     allow: true,
+    // overLimit is a chat-level warning, so the server may not require acknowledgement; passing true is harmless.
     args: { confirmation_id: p.confirmationId, acknowledge_warnings: !!p.requiresAcknowledgement && p.yesCount >= 2 },
   };
 }
 
 /** Updates guard state after a tool ran. */
-export function afterToolCall(turn, name, ok, result) {
+export function afterToolCall(turn, name, ok, result, { statedLimit = null } = {}) {
   if (!ok) return;
   if (name === 'preview_order') {
+    const overLimit = statedLimit && result.cart.total > statedLimit ? statedLimit : null;
     turn.pending = {
       confirmationId: result.confirmation_id,
       total: result.cart.total,
-      requiresAcknowledgement: !!result.requires_acknowledgement,
+      // Above ₹2,000 / budget (server warnings) OR above the limit the user stated in chat → needs a second yes.
+      requiresAcknowledgement: !!result.requires_acknowledgement || !!overLimit,
+      overLimit,
       yesCount: 0,
     };
     turn.previewedThisTurn = true;
@@ -108,4 +112,73 @@ export function statedMaxTotal(userMessages) {
     for (const m of msg.matchAll(re)) limit = Number(m[1] || m[2]);
   }
   return limit;
+}
+
+// ---------- Constraints the user states in chat ----------
+// "I'm allergic to soy", "no peanuts", "I am vegetarian" — enforced in code for the rest of the conversation,
+// merged with the profile. They can only make things STRICTER, never looser.
+
+const ALLERGEN_WORDS = {
+  peanut: /\b(peanuts?|groundnuts?|moongphali)\b/,
+  tree_nut: /\b(tree ?nuts?|nuts|cashews?|kaju|almonds?|badam|walnuts?|pista(chio)?s?)\b/,
+  dairy: /\b(dairy|milk|lactose|doodh)\b/,
+  gluten: /\b(gluten|wheat|maida|atta)\b/,
+  soy: /\b(soy|soya|soybeans?)\b/,
+  egg: /\b(eggs?|anda)\b/,
+  shellfish: /\b(shellfish|prawns?|shrimps?|crabs?|lobsters?|jhinga)\b/,
+};
+// Phrases that mark an allergy or exclusion. "no X" / "without X" only count for allergen words above,
+// so "no onion" or "without paneer" don't block a whole allergen class.
+const ALLERGY_CONTEXT = /(allerg\w*|intoleran\w*|can'?t (eat|have)|cannot (eat|have)|don'?t (eat|have)|avoid|no|without|free|nahi khata|nahi khati|se allergy)/;
+
+export function statedAllergens(userMessages) {
+  const found = new Set();
+  for (const raw of userMessages) {
+    const msg = raw.toLowerCase();
+    // Look at each clause separately so "no peanuts, I want egg fried rice" only excludes peanuts.
+    for (const clause of msg.split(/[,.;!?]| but | and | aur /)) {
+      if (!ALLERGY_CONTEXT.test(clause)) continue;
+      for (const [allergen, re] of Object.entries(ALLERGEN_WORDS)) {
+        const m = re.exec(clause);
+        if (!m) continue;
+        // the allergen word must come after the context word ("no peanuts") or with "allergic"/"free" anywhere
+        const ctxIdx = clause.search(ALLERGY_CONTEXT);
+        if (ctxIdx <= m.index || /allerg|intoleran|free|se allergy/.test(clause)) found.add(allergen);
+      }
+    }
+  }
+  return [...found];
+}
+
+const DIET_STRICTNESS = { nonveg: 0, eggetarian: 1, veg: 2, jain: 3 };
+
+/** Strictest diet the user claimed in chat, or null. */
+export function statedDiet(userMessages) {
+  let diet = null;
+  const consider = (d) => {
+    if (!diet || DIET_STRICTNESS[d] > DIET_STRICTNESS[diet]) diet = d;
+  };
+  for (const raw of userMessages) {
+    const msg = raw.toLowerCase();
+    const MEAL = '(food|only|diet|meal|lunch|dinner|breakfast|thali|khana)';
+    if (new RegExp(`\\b(i am|i'm|im|main|hum|we are)\\b.*\\bjain\\b|\\bjain ${MEAL}\\b`).test(msg)) consider('jain');
+    if (new RegExp(`\\b(i am|i'm|im|main|we are)\\s+(a\\s+)?(vegetarian|veg)\\b|\\b(veg only|pure veg|only veg|shakahari)\\b|\\b(vegetarian|veg) ${MEAL}\\b`).test(msg)) consider('veg');
+    if (/\b(i am|i'm|im)\s+(an?\s+)?eggetarian\b/.test(msg)) consider('eggetarian');
+  }
+  return diet;
+}
+
+/** Merges profile + chat-stated constraints. Returns the effective allergens/diet and what chat added. */
+export function effectiveConstraints(profile, userMessages, persisted = {}) {
+  const chatAllergens = [...new Set([...(persisted.allergens || []), ...statedAllergens(userMessages)])];
+  const allergens = [...new Set([...profile.allergens, ...chatAllergens])];
+  let diet = profile.diet;
+  for (const d of [persisted.diet, statedDiet(userMessages)]) {
+    if (d && DIET_STRICTNESS[d] > DIET_STRICTNESS[diet]) diet = d;
+  }
+  return {
+    allergens,
+    diet,
+    added: { allergens: chatAllergens.filter((a) => !profile.allergens.includes(a)), diet: diet !== profile.diet ? diet : null },
+  };
 }

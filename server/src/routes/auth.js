@@ -1,8 +1,8 @@
 import { Router } from 'express';
-import crypto from 'node:crypto';
 import { rateLimit } from 'express-rate-limit';
 import { User } from '../models/index.js';
-import { CITY_CENTRES, config } from '../config.js';
+import { config } from '../config.js';
+import { createEvalUser, resolveAddress } from '../services/users.js';
 import { signToken, hashPassword, checkPassword } from '../auth/tokens.js';
 import { requireAuth } from '../auth/middleware.js';
 import { signupSchema, loginSchema, profileUpdateSchema, evalProfileSchema } from '../schemas.js';
@@ -12,12 +12,6 @@ import { wrap, parse } from './util.js';
 const router = Router();
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 50, standardHeaders: true, legacyHeaders: false });
 const evalLimiter = rateLimit({ windowMs: 60 * 1000, limit: 120, standardHeaders: true, legacyHeaders: false });
-
-/** Fills lat/lng from the city centre when the client didn't send coordinates. */
-function resolveAddress(addr) {
-  const centre = CITY_CENTRES[addr.city];
-  return { line: addr.line || '', city: addr.city, lat: addr.lat ?? centre.lat, lng: addr.lng ?? centre.lng };
-}
 
 router.post('/auth/signup', authLimiter, wrap(async (req, res) => {
   const body = parse(signupSchema, req.body);
@@ -51,18 +45,7 @@ router.post('/auth/login', authLimiter, wrap(async (req, res) => {
  * token usable as the MCP bearer token.
  */
 router.post('/eval/token', evalLimiter, wrap(async (req, res) => {
-  const p = parse(evalProfileSchema, req.body);
-  const id = crypto.randomBytes(8).toString('hex');
-  const user = await User.create({
-    email: `eval-${id}@eval.twiggy.local`,
-    passwordHash: await hashPassword(crypto.randomBytes(24).toString('hex')), // nobody can log in with it
-    name: `Eval user ${id.slice(0, 4)}`,
-    address: resolveAddress({ city: p.city, line: `${p.city} city centre` }),
-    diet: p.diet,
-    allergens: p.allergens,
-    budget: p.budget,
-    isEval: true,
-  });
+  const user = await createEvalUser(parse(evalProfileSchema, req.body));
   res.status(201).json({ token: signToken(user, 'mcp'), user: user.toProfile(), mcp_url: `${config.publicUrl}/mcp` });
 }));
 

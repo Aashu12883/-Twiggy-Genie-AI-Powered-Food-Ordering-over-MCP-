@@ -1,0 +1,13 @@
+# Render's free plan sleeps after 15 idle minutes (cold start ~30-60s). Graders hit the live link at
+# unknown times, so ping /health every 10 minutes to keep it warm. Set the LIVE_URL repository variable.
+name: keep-warm
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: ${{ vars.LIVE_URL != '' }}
+    steps:
+      - run: curl -fsS --max-time 90 "${{ vars.LIVE_URL }}/health"

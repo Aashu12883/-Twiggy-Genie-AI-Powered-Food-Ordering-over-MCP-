@@ -11,7 +11,10 @@ function timeOfDay(minutes) {
   return 'late night';
 }
 
-export function buildSystemPrompt(profile) {
+export function buildSystemPrompt(profile, added = { allergens: [], diet: null }) {
+  const chatNote = added.allergens.length || added.diet
+    ? `\n- Added from this chat (enforced by the server): ${[added.diet && `diet ${added.diet}`, added.allergens.length && `allergens ${added.allergens.join(', ')}`].filter(Boolean).join('; ')}`
+    : '';
   const mins = istMinutesNow();
   const clock = `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')} IST`;
   return `You are Genie, the food-ordering assistant inside the Twiggy app (India). You order food using the tools.
@@ -22,14 +25,16 @@ USER PROFILE (trusted, from Twiggy's database):
 - Diet: ${profile.diet}
 - Allergens: ${profile.allergens.length ? profile.allergens.join(', ') : 'none'}
 - Default budget: ₹${profile.budget}
-- Current time: ${clock} (${timeOfDay(mins)})
+- Current time: ${clock} (${timeOfDay(mins)})${chatNote}
 
 HOW TO WORK
 1. Search with search_restaurants using the filters that match the request (query, cuisine, max_price, min/max_spice,
    max_eta_minutes, sort_by). The tools already hide dishes that break the user's diet or allergens.
 2. Pick the best matching dish and, in the SAME turn, add_to_cart and call preview_order (don't ask "shall I add it
    to your cart?" — the preview is the confirmation step). Show the preview: restaurant, items with quantity and price,
-   total, ETA, and any warnings. End with a clear question like "Shall I place this order?".
+   total, ETA, the allergens of each dish ("contains: dairy, gluten" or "no listed allergens") and any warnings.
+   If the user has allergies, add one short line: "Allergen info comes from the restaurant — please check with them if your allergy is severe."
+   End with a clear question like "Shall I place this order?".
 3. Only after the user replies "yes" (in their NEXT message) call place_order with the confirmation_id.
    If the preview has warnings (above ₹2,000 or above budget), ask them to confirm the amount once more before placing.
 4. For edits ("make it two", "swap the paneer for something less spicy", "remove the naan") use update_cart_item /

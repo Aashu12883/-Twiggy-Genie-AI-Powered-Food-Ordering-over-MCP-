@@ -15,9 +15,42 @@ export function dietAllows(diet, dish) {
   return true;
 }
 
+/**
+ * Allergens implied by a dish's NAME. Restaurant tags can be wrong or missing, so we add a second,
+ * conservative layer: only words that almost always mean the allergen is present. For allergies a
+ * false positive (blocking a safe dish) is acceptable; a false negative is not.
+ */
+const NAME_ALLERGEN_RULES = {
+  shellfish: /\b(prawns?|shrimps?|crabs?|lobsters?|jhinga|scampi)\b/i,
+  dairy: /\b(paneer|malai|rasmalai|makhani|butter|cheese|ghee|kheer|lassi|khoya|rabri|gulab jamun)\b/i,
+  peanut: /\b(peanuts?|groundnuts?|moongphali)\b/i,
+  egg: /\b(eggs?|omelett?e|anda|bhurji)\b/i,
+  tree_nut: /\b(cashews?|kaju|almonds?|badam|pista(chio)?s?|walnuts?)\b/i,
+  gluten: /\b(naan|paratha|bhature|roti|kulcha|noodles?|pasta|bread|maida)\b/i,
+  soy: /\b(soy|soya|tofu)\b/i,
+};
+
+export function inferAllergensFromName(name = '') {
+  return Object.entries(NAME_ALLERGEN_RULES)
+    .filter(([, re]) => re.test(name))
+    .map(([allergen]) => allergen);
+}
+
+/** Union of the restaurant's tags and the name-based inference. Used everywhere allergens are checked. */
+export function dishAllergens(dish) {
+  return [...new Set([...(dish.allergens || []), ...inferAllergensFromName(dish.name)])];
+}
+
 export function allergenConflicts(userAllergens = [], dish) {
   const mine = new Set(userAllergens);
-  return (dish.allergens || []).filter((a) => mine.has(a));
+  return dishAllergens(dish).filter((a) => mine.has(a));
+}
+
+/** Dishes whose tags miss an allergen their name implies (data-quality report, printed at seed time). */
+export function allergenTagMismatches(dishes) {
+  return dishes
+    .map((d) => ({ id: d.id || d._id, name: d.name, missing: inferAllergensFromName(d.name).filter((a) => !(d.allergens || []).includes(a)) }))
+    .filter((m) => m.missing.length);
 }
 
 /**
@@ -42,7 +75,10 @@ export function checkDishForUser(user, dish) {
   return null;
 }
 
-/** Mongo filter that only matches dishes the user may eat. */
+/**
+ * Mongo filter that only matches dishes the user may eat, based on the stored tags.
+ * Callers must ALSO post-filter with checkDishForUser to apply the name-based allergen layer.
+ */
 export function safeDishFilter(user) {
   const allowed = ALLOWED_VEG_TYPES[user.diet] || ALLOWED_VEG_TYPES.veg;
   const filter = { veg_type: { $in: allowed } };
