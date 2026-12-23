@@ -1,12 +1,14 @@
 // Time-of-day and weather context for suggestions (bonus).
 //
-// Weather comes from Open-Meteo (free, no API key) for the user's city centre, cached per city for 20 minutes.
+// Weather comes from Open-Meteo (free, no API key) for the user's city centre, with MET Norway as a backup
+// (shared cloud IPs sometimes get rate-limited by one provider). Cached per city for 20 minutes.
 // It is a nice-to-have: any failure or slow response returns weather=null and nothing else is affected.
 import { CITY_CENTRES, config } from '../config.js';
 import { istMinutesNow } from './hours.js';
 
 const CACHE_MS = 20 * 60 * 1000;
-const TIMEOUT_MS = 2500;
+const TIMEOUT_MS = 4000;
+const UA = 'twiggy-genie/1.0 (food ordering demo)';
 const cache = new Map(); // city → { at, value }
 
 // WMO weather codes → short label + emoji.
@@ -40,25 +42,57 @@ export function weatherHint(w) {
   return null;
 }
 
-export async function getWeather(city, { fetchImpl = globalThis.fetch } = {}) {
+// MET Norway symbol codes ("lightrain_showers_day") → label + emoji.
+function describeSymbol(symbol = '') {
+  const s = symbol.replace(/_(day|night|polartwilight)$/, '');
+  if (s.includes('thunder')) return ['thunderstorm', '⛈️'];
+  if (s.includes('snow') || s.includes('sleet')) return ['snow', '❄️'];
+  if (s.includes('rain')) return s.includes('light') ? ['drizzle', '🌦️'] : ['rain', '🌧️'];
+  if (s === 'fog') return ['foggy', '🌫️'];
+  if (s === 'cloudy') return ['overcast', '☁️'];
+  if (s.includes('partlycloudy') || s.includes('fair')) return ['partly cloudy', '⛅'];
+  if (s.includes('clearsky')) return ['clear sky', '☀️'];
+  return ['mixed weather', '🌤️'];
+}
+
+async function fromOpenMeteo(centre, fetchImpl) {
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${centre.lat}&longitude=${centre.lng}&current=temperature_2m,weather_code&timezone=Asia%2FKolkata`;
+  const res = await fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { 'User-Agent': UA } });
+  if (!res.ok) throw new Error(`open-meteo HTTP ${res.status}`);
+  const data = await res.json();
+  const [condition, emoji] = describe(data.current?.weather_code);
+  return { temp_c: Math.round(data.current?.temperature_2m), condition, emoji };
+}
+
+// MET Norway requires an identifying User-Agent; a generic app name is enough.
+async function fromMetNorway(centre, fetchImpl) {
+  const url = `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${centre.lat.toFixed(2)}&lon=${centre.lng.toFixed(2)}`;
+  const res = await fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { 'User-Agent': UA } });
+  if (!res.ok) throw new Error(`met.no HTTP ${res.status}`);
+  const now = (await res.json()).properties?.timeseries?.[0]?.data;
+  const [condition, emoji] = describeSymbol(now?.next_1_hours?.summary?.symbol_code);
+  return { temp_c: Math.round(now?.instant?.details?.air_temperature), condition, emoji };
+}
+
+export async function getWeather(city, { fetchImpl = globalThis.fetch, sources = [fromOpenMeteo, fromMetNorway] } = {}) {
   const centre = CITY_CENTRES[city];
   if (!centre || config.isTest || !fetchImpl) return null;
   const hit = cache.get(city);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
-  try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${centre.lat}&longitude=${centre.lng}&current=temperature_2m,weather_code&timezone=Asia%2FKolkata`;
-    const res = await fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const [condition, emoji] = describe(data.current?.weather_code);
-    const value = { temp_c: Math.round(data.current?.temperature_2m), condition, emoji };
-    if (!Number.isFinite(value.temp_c)) throw new Error('no temperature');
-    cache.set(city, { at: Date.now(), value });
-    return value;
-  } catch {
-    cache.set(city, { at: Date.now() - CACHE_MS + 60000, value: null }); // retry after a minute
-    return null;
+  const errors = [];
+  for (const source of sources) {
+    try {
+      const value = await source(centre, fetchImpl);
+      if (!Number.isFinite(value.temp_c)) throw new Error('no temperature');
+      cache.set(city, { at: Date.now(), value });
+      return value;
+    } catch (err) {
+      errors.push(err.message);
+    }
   }
+  console.warn(`[weather] ${city}: ${errors.join('; ')}`); // visible in the host's logs
+  cache.set(city, { at: Date.now() - CACHE_MS + 60000, value: null }); // retry after a minute
+  return null;
 }
 
 /** Everything a client needs for time/weather-aware suggestions and for scheduling ("tomorrow 1 pm"). */
