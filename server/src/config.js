@@ -9,7 +9,7 @@ export const config = {
   isTest: env.NODE_ENV === 'test' || !!env.VITEST,
   mongoUri: env.MONGODB_URI || '',
   jwtSecret: env.JWT_SECRET || 'dev-only-secret-change-me',
-  publicUrl: env.PUBLIC_URL || `http://localhost:${env.PORT || 4000}`,
+  publicUrl: (env.PUBLIC_URL || `http://localhost:${env.PORT || 4000}`).replace(/\/+$/, ''),
 
   gemini: {
     apiKey: env.GEMINI_API_KEY || '',

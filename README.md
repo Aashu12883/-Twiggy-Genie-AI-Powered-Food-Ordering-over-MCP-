@@ -9,7 +9,7 @@ The project has three pieces:
 - **Twiggy MCP server**: remote (Streamable HTTP) at `/mcp`, with a per-user bearer token.
 - **Genie**: a web agent with streaming chat, visible tool calls and a live cart. It uses the **same MCP tools**.
 
-**Live:** `LIVE_URL_PLACEHOLDER` · **MCP endpoint:** `LIVE_URL_PLACEHOLDER/mcp` · Architecture: [ARCHITECTURE.md](ARCHITECTURE.md)
+**Live:** `https://twiggy-genie-iho3.onrender.com` · **MCP endpoint:** `https://twiggy-genie-iho3.onrender.com/mcp` · Architecture: [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ---
 
@@ -18,7 +18,7 @@ The project has three pieces:
 ### 1. Get a test token (required contract)
 
 ```bash
-curl -X POST LIVE_URL_PLACEHOLDER/api/eval/token \
+curl -X POST https://twiggy-genie-iho3.onrender.com/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 # → {"token":"eyJ...","user":{...},"mcp_url":".../mcp"}
@@ -31,20 +31,20 @@ user, and the token is valid for 60 days.
 ### 2. Use it as the MCP bearer token
 
 - **MCP Inspector:** `npx @modelcontextprotocol/inspector`, then choose Transport **Streamable HTTP**, set URL
-  `LIVE_URL_PLACEHOLDER/mcp`, and add the header `Authorization: Bearer <token>`.
+  `https://twiggy-genie-iho3.onrender.com/mcp`, and add the header `Authorization: Bearer <token>`.
 - **CLI check:**
   ```bash
-  npx @modelcontextprotocol/inspector --cli LIVE_URL_PLACEHOLDER/mcp --transport http \
+  npx @modelcontextprotocol/inspector --cli https://twiggy-genie-iho3.onrender.com/mcp --transport http \
     --header "Authorization: Bearer <token>" --method tools/list
   ```
 - **Claude Desktop** (`claude_desktop_config.json`):
   ```json
-  { "mcpServers": { "twiggy": { "command": "npx", "args": ["-y", "mcp-remote", "LIVE_URL_PLACEHOLDER/mcp",
+  { "mcpServers": { "twiggy": { "command": "npx", "args": ["-y", "mcp-remote", "https://twiggy-genie-iho3.onrender.com/mcp",
       "--header", "Authorization: Bearer <token>"] } } }
   ```
 - **Cursor** (`.cursor/mcp.json`):
   ```json
-  { "mcpServers": { "twiggy": { "url": "LIVE_URL_PLACEHOLDER/mcp", "headers": { "Authorization": "Bearer <token>" } } } }
+  { "mcpServers": { "twiggy": { "url": "https://twiggy-genie-iho3.onrender.com/mcp", "headers": { "Authorization": "Bearer <token>" } } } }
   ```
 
 Logged-in web users can also generate a token on the **Profile & MCP** page, which shows these snippets pre-filled.
