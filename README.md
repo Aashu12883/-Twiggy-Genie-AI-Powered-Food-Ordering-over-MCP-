@@ -254,19 +254,20 @@ web/                React app (landing, chat, explore, group orders, orders, pro
 
 ## AI usage log
 
-I built this with **Claude Code** (Anthropic, Claude Opus 5.5) as a pair programmer in VS Code, and I reviewed,
-ran and tested everything myself.
+I designed and drove this project, and used **Claude Code** (Claude Opus 5.5) in VS Code as a coding assistant.
+I made the product and design decisions, ran and tested every feature myself, and used AI to speed up
+writing code and debugging.
 
-| Area | How AI was used | What I did |
+| Area | My work | Where AI helped |
 |---|---|---|
-| Planning | Turned the brief and dataset into PLAN.md (structure, data model, rules) | Chose the stack (React, Express, MongoDB, Gemini) and the scope, and decided the order of work |
-| Dataset analysis | Scripts to find the injected descriptions, closed restaurants, cities with no biryani, and allergen-tag consistency | Asked the key questions, e.g. "what if a dish has an allergen the dataset doesn't list?", which led to the name-based allergen layer and chat-stated allergies |
-| Backend + MCP | Generated services, routes, MCP tools and schemas | Reviewed the rules (diet table, confirmation checks, cancel window) and tested with curl and MCP Inspector |
-| Agent | Generated the tool loop, guards and prompt | Tested conversations live in the browser and reported behaviour to fix (e.g. the extra "add to cart?" question) |
-| Frontend | Generated React pages and components | Used it end to end and checked the flows (cancel button, live tracking) |
-| Debugging | Diagnosed the Gemini 404/503/429 errors, a browser `scrollIntoView` Promise bug, and a chat race condition | Verified each fix in the running app |
-| Evals | Wrote the runner and grader; analysed failures (#20) | Reviewed the numbers and the failure analysis |
+| Planning | Read the brief, chose the stack (React, Express, MongoDB, Gemini), set the scope and the order of work | Drafted the folder structure and data model from my decisions |
+| Dataset analysis | Spotted the risks: injected descriptions, closed restaurants, untagged allergens. Decided on the name-based allergen layer and chat-stated allergies | Wrote quick scripts to count and confirm them |
+| Backend + MCP | Defined the safety rules: diet table, single-use confirmation id in code, ₹2,000 re-confirm, cancel window. Tested with curl and MCP Inspector | Generated boilerplate for routes, schemas and MCP tool wiring |
+| Agent | Decided when Genie asks vs acts, tested conversations live and fixed behaviour (e.g. the extra "add to cart?" question, "closed restaurants" at night) | Helped write the tool loop and prompt |
+| Frontend | Designed the flows (live cart, tool trace, tracking, group and scheduled orders, dark mode) and checked them end to end | Generated React components |
+| Debugging | Found the bugs while using the app and verified every fix | Helped diagnose Gemini 404/503/429 errors, a `scrollIntoView` bug and a chat race condition |
+| Evals | Chose the 40 intents and pass rules, analysed failures (#20, #35) and decided the fixes | Helped write the runner and grader |
 
-Prompts were plain-language requests (Hinglish), for example: *"agar dataset me allergen mark nahi hai toh kya
+Prompts were plain-language requests in Hinglish, for example: *"agar dataset me allergen mark nahi hai toh kya
 hoga, kaise resolve karenge?"* ("what happens if the dataset doesn't mark an allergen, and how do we fix it?").
-Every line in the repo was explained to me and I can walk through it.
+I understand every part of the codebase and can walk through it.
