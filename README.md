@@ -40,7 +40,7 @@ user, and the token is valid for 60 days.
 - **Claude Desktop** (`claude_desktop_config.json`):
   ```json
   { "mcpServers": { "twiggy": { "command": "npx", "args": ["-y", "mcp-remote", "https://twiggy-genie-iho3.onrender.com/mcp",
-      "--header", "Authorization: Bearer <token>"] } } }
+      "--header", "Authorization:${AUTH_HEADER}"], "env": { "AUTH_HEADER": "Bearer <token>" } } } }
   ```
 - **Cursor** (`.cursor/mcp.json`):
   ```json
