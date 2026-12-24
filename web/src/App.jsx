@@ -24,24 +24,15 @@ function Home() {
   return user ? <Chat /> : <Landing />;
 }
 
-const THEMES = [
-  { value: 'light', icon: '☀️', label: 'Light theme' },
-  { value: 'dark', icon: '🌙', label: 'Dark theme' },
-  { value: 'system', icon: '💻', label: 'Follow system theme' },
-];
-
 function ThemeToggle() {
   const [theme, setTheme] = useTheme();
+  const dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const label = dark ? 'Switch to light theme' : 'Switch to dark theme';
   return (
-    <div role="radiogroup" aria-label="Theme" className="flex rounded-lg border border-stone-200 p-0.5">
-      {THEMES.map((t) => (
-        <button key={t.value} role="radio" aria-checked={theme === t.value} title={t.label} aria-label={t.label}
-          onClick={() => setTheme(t.value)}
-          className={`rounded-md px-1.5 py-0.5 text-xs ${theme === t.value ? 'bg-stone-100' : 'opacity-60 hover:opacity-100'}`}>
-          {t.icon}
-        </button>
-      ))}
-    </div>
+    <button type="button" onClick={() => setTheme(dark ? 'light' : 'dark')} title={label} aria-label={label}
+      className="cursor-pointer rounded-lg border border-stone-200 px-2 py-1 text-sm hover:bg-stone-100">
+      {dark ? '🌙' : '☀️'}
+    </button>
   );
 }
 
