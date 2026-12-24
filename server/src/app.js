@@ -31,6 +31,9 @@ export function createApp() {
   app.use('/api', chatRoutes);
   app.use('/api', commerceRoutes);
   app.use('/api', (req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'No such endpoint.' } }));
+  // Auth is a plain bearer token, not OAuth. MCP clients (e.g. mcp-remote) probe these discovery URLs first;
+  // they must get a JSON 404, not the SPA's index.html, or the client fails to parse and never connects.
+  app.use('/.well-known', (req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'No OAuth discovery; use a bearer token.' } }));
 
   // In production the built React app is served from the same origin.
   const webDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../web/dist');
