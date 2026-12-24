@@ -9,7 +9,7 @@ The project has three pieces:
 - **Twiggy MCP server**: remote (Streamable HTTP) at `/mcp`, with a per-user bearer token.
 - **Genie**: a web agent with streaming chat, visible tool calls and a live cart. It uses the **same MCP tools**.
 
-**Live:** `https://twiggy-genie-iho3.onrender.com` · **MCP endpoint:** `https://twiggy-genie-iho3.onrender.com/mcp` · Architecture: [ARCHITECTURE.md](ARCHITECTURE.md)
+**Live:** [twiggy-genie-iho3.onrender.com](https://twiggy-genie-iho3.onrender.com) · **MCP endpoint:** `https://twiggy-genie-iho3.onrender.com/mcp` · Architecture: [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ---
 
