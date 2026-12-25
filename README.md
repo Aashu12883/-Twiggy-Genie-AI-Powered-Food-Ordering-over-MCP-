@@ -208,7 +208,7 @@ If `MONGODB_URI` is empty in development, an in-memory MongoDB starts automatica
 
 | Command (in `server/`) | What it does |
 |---|---|
-| `npm test` | 61 tests: rules, MCP tools and schemas, confirmation flow, isolation, agent guards (fake LLM), grader |
+| `npm test` | 75 tests: rules, MCP tools and schemas, confirmation flow, isolation, agent guards (fake LLM), grader, group and scheduled orders |
 | `npm run eval` | Full 40-intent eval with real Gemini; writes `evals/results.md` and `evals/results.json` |
 | `npm run eval -- --ids=1,6,20` | Selected intents |
 | `npm run seed` | Re-seed the catalogue into `MONGODB_URI` |

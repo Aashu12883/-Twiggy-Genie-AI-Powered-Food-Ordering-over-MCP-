@@ -133,4 +133,4 @@ successful injection or model mistake would place a real order. With the id:
 | Delivery location = city centre | No geocoding API in scope | ETAs are approximate within a city |
 | Time-based simulator schedule | Correct after server sleep; deterministic for tests | Not driven by real events |
 | Name-based allergen layer | Protects against wrong or missing restaurant tags | May block a safe dish (0 on this dataset) |
-| JWT bearer tokens (no OAuth) | The brief's test contract is a bearer token from `/api/eval/token` | Clients paste a token instead of an OAuth flow |
+| JWT bearer tokens (no OAuth) | The brief's test contract is a bearer token from `/api/eval/token` | Clients paste a token instead of an OAuth flow. `/.well-known/*` returns a JSON 404 so clients like `mcp-remote` (Claude Desktop) skip OAuth discovery and use the token |
