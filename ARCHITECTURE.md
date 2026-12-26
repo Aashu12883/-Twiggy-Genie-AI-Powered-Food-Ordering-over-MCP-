@@ -53,7 +53,7 @@ that user (stateless mode, JSON responses). Tool handlers are thin and call `ser
 5. Saves the trimmed history, the pending preview and the chat constraints.
 
 **Order placement.** `preview_order` prices the cart, computes a SHA-256 hash over (restaurant, items, qty,
-prices, total, address), and stores a `confirmations` document: `cnf_<random>`, the user, the hash, warnings,
+prices, total, address, scheduled delivery time), and stores a `confirmations` document: `cnf_<random>`, the user, the hash, warnings,
 and a 10-minute expiry. `place_order(confirmation_id)` checks, in order: the id exists *for this user* →
 it is unused → it is unexpired → warnings were acknowledged if required → the cart hash still matches.
 Then an atomic `findOneAndUpdate({usedAt: null})` claims it, so two concurrent calls can't both succeed.
@@ -61,7 +61,10 @@ Then an atomic `findOneAndUpdate({usedAt: null})` claims it, so two concurrent c
 **Order lifecycle.** At placement we compute a schedule:
 ACCEPTED (+1 min) → PREPARING (+1 min) → OUT_FOR_DELIVERY (+max prep) → DELIVERED (+travel), divided by
 `SIM_SPEED`. A 3-second ticker applies due transitions and emits events. `track_order` also applies them
-lazily, so the status stays correct after the free host sleeps. Cancelling is allowed only in PLACED or ACCEPTED.
+lazily, so the status stays correct after the free host sleeps. Cancelling is allowed only in SCHEDULED, PLACED or ACCEPTED.
+
+Scheduled orders start as SCHEDULED, move to PLACED when the kitchen should start, and then run in real time
+(`SIM_SPEED` is ignored) so they arrive at the requested time.
 
 ## Data model (MongoDB)
 
