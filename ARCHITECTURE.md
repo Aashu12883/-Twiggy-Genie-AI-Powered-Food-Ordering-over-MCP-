@@ -121,6 +121,21 @@ successful injection or model mistake would place a real order. With the id:
   different readings are equally likely.
 - Policy lives in `agent/prompt.js`. The eval checks it: `asks_clarifying_question` fails if Genie acts on turn 1.
 
+## Key tunables
+
+All of these live in `server/src/config.js`. Those with an environment variable can be changed without a code edit.
+
+| Setting | Default | Environment variable |
+|---|---|---|
+| Second confirmation above | ₹2,000 | – |
+| Confirmation id lifetime | 10 minutes | – |
+| Furthest scheduled delivery | 7 days | – |
+| Group order lifetime / members / items | 24 hours / 12 / 60 | – |
+| Simulator speed | 10x real time | `SIM_SPEED` |
+| Delivery fee | ₹0 | `DELIVERY_FEE` |
+| Enforce opening hours | off | `ENFORCE_OPEN_HOURS` |
+| Same-city orders only | off | `STRICT_CITY` |
+
 ## Trade-offs
 
 | Decision | Why | Cost |
